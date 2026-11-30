@@ -1,15 +1,29 @@
 import { useState } from 'react'
 import { addDays, daysUntil, formatDate } from '../lib/dates.js'
+import { useT, useLang } from '../lib/i18n.js'
 
-function followUpEmail(job, name) {
+// The follow-up email is written in the app's language (French for French employers).
+function followUpEmail(job, name, lang) {
   const isInterview = job.stage === 'interview'
+  const sign = name || (lang === 'fr' ? '[Votre nom]' : '[Your name]')
+  const date = formatDate(job.appliedAt, lang)
+
+  if (lang === 'fr') {
+    const body = isInterview
+      ? `Je vous remercie encore pour notre échange au sujet du poste de ${job.title}. J’ai beaucoup apprécié de découvrir l’équipe de ${job.company}, et je suis encore plus motivé à l’idée de vous rejoindre.\n\nN’hésitez pas à me dire si vous avez besoin d’autres informations.`
+      : `J’ai postulé le ${date} au poste de ${job.title} chez ${job.company} et je me permets de revenir vers vous. Ce poste m’intéresse toujours beaucoup et je serais ravi de vous présenter mes projets.\n\nAvez-vous des nouvelles concernant la suite du processus ?`
+    return `Objet : ${isInterview ? 'Merci pour notre entretien' : 'Suivi de ma candidature'} — ${job.title}\n\nBonjour,\n\n${body}\n\nBien cordialement,\n${sign}`
+  }
+
   const body = isInterview
     ? `Thank you again for taking the time to talk with me about the ${job.title} role. I enjoyed learning more about the team at ${job.company}, and I am even more motivated to join you.\n\nPlease let me know if you need anything else from me.`
-    : `I applied for the ${job.title} position at ${job.company} on ${formatDate(job.appliedAt)} and wanted to check in. I am still very interested in the role and would be happy to share more about my projects.\n\nIs there any news about the next steps?`
-  return `Subject: ${isInterview ? 'Thank you' : 'Following up'} — ${job.title}\n\nHello,\n\n${body}\n\nBest regards,\n${name || '[Your name]'}`
+    : `I applied for the ${job.title} position at ${job.company} on ${date} and wanted to check in. I am still very interested in the role and would be happy to share more about my projects.\n\nIs there any news about the next steps?`
+  return `Subject: ${isInterview ? 'Thank you' : 'Following up'} — ${job.title}\n\nHello,\n\n${body}\n\nBest regards,\n${sign}`
 }
 
 export default function RemindersView({ data, updateJob }) {
+  const t = useT()
+  const lang = useLang()
   const [copiedId, setCopiedId] = useState(null)
   const [openId, setOpenId] = useState(null)
 
@@ -19,14 +33,16 @@ export default function RemindersView({ data, updateJob }) {
     .sort((a, b) => a.due - b.due)
 
   const groups = [
-    { title: 'Overdue', items: withDates.filter((x) => x.due < 0), tone: 'late' },
-    { title: 'Today', items: withDates.filter((x) => x.due === 0), tone: 'today' },
-    { title: 'Coming up', items: withDates.filter((x) => x.due > 0), tone: '' },
+    { title: t('Overdue'), items: withDates.filter((x) => x.due < 0), tone: 'late' },
+    { title: t('Today'), items: withDates.filter((x) => x.due === 0), tone: 'today' },
+    { title: t('Coming up'), items: withDates.filter((x) => x.due > 0), tone: '' },
   ]
+
+  const email = (job) => followUpEmail(job, data.profile.name, lang)
 
   async function copy(job) {
     try {
-      await navigator.clipboard.writeText(followUpEmail(job, data.profile.name))
+      await navigator.clipboard.writeText(email(job))
       setCopiedId(job.id)
       setTimeout(() => setCopiedId(null), 2000)
     } catch {
@@ -34,18 +50,24 @@ export default function RemindersView({ data, updateJob }) {
     }
   }
 
+  function when(due, job) {
+    if (due < 0) return t('{n} days late', { n: -due })
+    if (due === 0) return t('today')
+    return t('in {n} days ({date})', { n: due, date: formatDate(job.followUpAt, lang) })
+  }
+
   return (
     <div className="view">
       <header className="view-head">
         <div>
-          <h1>Follow-ups</h1>
-          <p className="muted">A short, polite follow-up email can bring your application back to the top.</p>
+          <h1>{t('Follow-ups')}</h1>
+          <p className="muted">{t('A short, polite follow-up email can bring your application back to the top.')}</p>
         </div>
       </header>
 
       {withDates.length === 0 && (
         <div className="card empty">
-          <p>No follow-ups yet. When you mark a job as “Applied”, a reminder appears here 7 days later.</p>
+          <p>{t('No follow-ups yet. When you mark a job as “Applied”, a reminder appears here 7 days later.')}</p>
         </div>
       )}
 
@@ -62,29 +84,29 @@ export default function RemindersView({ data, updateJob }) {
                     <div>
                       <b>{job.company}</b> — {job.title}
                       <div className="muted small">
-                        {job.stage === 'interview' ? 'Send a thank-you note' : 'Check in on your application'} ·{' '}
-                        {due < 0 ? `${-due} days late` : due === 0 ? 'today' : `in ${due} days (${formatDate(job.followUpAt)})`}
+                        {job.stage === 'interview' ? t('Send a thank-you note') : t('Check in on your application')}:{' '}
+                        {when(due, job)}
                       </div>
                     </div>
                     <div className="reminder-actions">
                       <button className="btn btn-small" onClick={() => copy(job)}>
-                        {copiedId === job.id ? 'Copied ✓' : 'Copy email'}
+                        {copiedId === job.id ? `${t('Copied')} ✓` : t('Copy email')}
                       </button>
                       <button className="btn btn-small btn-ghost" onClick={() => setOpenId(openId === job.id ? null : job.id)}>
-                        Preview
+                        {t('Preview')}
                       </button>
                       <button
                         className="btn btn-small btn-ghost"
                         onClick={() => updateJob(job.id, { followUpAt: addDays(new Date(), 3) })}
                       >
-                        +3 days
+                        {t('+3 days')}
                       </button>
                       <button className="btn btn-small btn-teal" onClick={() => updateJob(job.id, { followUpAt: null })}>
-                        Done
+                        {t('Done')}
                       </button>
                     </div>
                   </div>
-                  {openId === job.id && <pre className="email-preview">{followUpEmail(job, data.profile.name)}</pre>}
+                  {openId === job.id && <pre className="email-preview">{email(job)}</pre>}
                 </div>
               ))}
             </section>

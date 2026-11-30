@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { BOARD_STAGES } from '../lib/stages.js'
 import { daysUntil, formatDate } from '../lib/dates.js'
 import { tideScore } from '../lib/scoring.js'
+import { useT, useLang } from '../lib/i18n.js'
 
 export default function BoardView({ data, cvSkills, moveJob, updateJob, openLetter }) {
+  const t = useT()
+  const lang = useLang()
   const [dragOver, setDragOver] = useState(null)
   const [openId, setOpenId] = useState(null)
 
@@ -18,8 +21,8 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
     <div className="view">
       <header className="view-head">
         <div>
-          <h1>Pipeline</h1>
-          <p className="muted">Drag a card to move it. Moving to “Applied” sets a follow-up in 7 days.</p>
+          <h1>{t('Pipeline')}</h1>
+          <p className="muted">{t('Drag a card to move it. Moving to “Applied” sets a follow-up in 7 days.')}</p>
         </div>
       </header>
 
@@ -38,7 +41,7 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
               onDrop={(e) => onDrop(e, stage.id)}
             >
               <div className="column-head" style={{ borderColor: stage.color }}>
-                <span>{stage.label}</span>
+                <span>{t(stage.label)}</span>
                 <span className="count">{jobs.length}</span>
               </div>
 
@@ -58,10 +61,10 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
                       <span className="mini-score">{score}</span>
                     </div>
                     <div className="small">{job.title}</div>
-                    {job.appliedAt && <div className="muted tiny">Applied {formatDate(job.appliedAt)}</div>}
+                    {job.appliedAt && <div className="muted tiny">{t('Applied {date}', { date: formatDate(job.appliedAt, lang) })}</div>}
                     {due !== null && (
                       <div className={`due ${due <= 0 ? 'late' : ''}`}>
-                        ◷ {due < 0 ? `Follow-up ${-due}d late` : due === 0 ? 'Follow up today' : `Follow up in ${due}d`}
+                        ◷ {due < 0 ? t('Follow-up {n}d late', { n: -due }) : due === 0 ? t('Follow up today') : t('Follow up in {n}d', { n: due })}
                       </div>
                     )}
 
@@ -70,22 +73,22 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
                         className="mini-select"
                         value={job.stage}
                         onChange={(e) => moveJob(job.id, e.target.value)}
-                        aria-label="Move to"
+                        aria-label={t('Move to')}
                       >
                         {BOARD_STAGES.map((s) => (
-                          <option key={s.id} value={s.id}>{s.label}</option>
+                          <option key={s.id} value={s.id}>{t(s.label)}</option>
                         ))}
                       </select>
                       <button className="mini-btn" onClick={() => setOpenId(isOpen ? null : job.id)}>
-                        {isOpen ? 'Close' : 'Notes'}
+                        {isOpen ? t('Close') : t('Notes')}
                       </button>
-                      <button className="mini-btn" onClick={() => openLetter(job.id)} title="Cover letter">✎</button>
+                      <button className="mini-btn" onClick={() => openLetter(job.id)} title={t('Cover letter')}>✎</button>
                     </div>
 
                     {isOpen && (
                       <textarea
                         className="input notes"
-                        placeholder="Who did you talk to? What did they say?"
+                        placeholder={t('Who did you talk to? What did they say?')}
                         value={job.notes}
                         onChange={(e) => updateJob(job.id, { notes: e.target.value })}
                       />
@@ -94,7 +97,7 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
                 )
               })}
 
-              {jobs.length === 0 && <div className="column-empty">Drop here</div>}
+              {jobs.length === 0 && <div className="column-empty">{t('Drop here')}</div>}
             </section>
           )
         })}

@@ -1,3 +1,5 @@
+import { useT } from '../lib/i18n.js'
+
 const NAV = [
   { id: 'discover', label: 'Discover', icon: '◎' },
   { id: 'board', label: 'Pipeline', icon: '▦' },
@@ -5,9 +7,18 @@ const NAV = [
   { id: 'letters', label: 'Cover letters', icon: '✎' },
   { id: 'stats', label: 'Progress', icon: '▤' },
   { id: 'profile', label: 'My profile', icon: '☺' },
+  { id: 'account', label: 'Account', icon: '⇅' },
 ]
 
-export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleTheme }) {
+export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleTheme, lang, setLang, cloud }) {
+  const t = useT()
+  const syncLabel = {
+    off: t('Everything stays in this browser. Sign in to sync your devices.'),
+    syncing: t('Saving to your account…'),
+    synced: t('Synced to your account.'),
+    error: t('Sync paused. Open Account for details.'),
+  }[cloud.status]
+
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -19,11 +30,11 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
         </svg>
         <div>
           <div className="brand-name">Tideline</div>
-          <div className="brand-tag">one wave at a time</div>
+          <div className="brand-tag">{t('one wave at a time')}</div>
         </div>
       </div>
 
-      <button className="btn btn-coral add-btn" onClick={onAdd}>+ Add a job</button>
+      <button className="btn btn-coral add-btn" onClick={onAdd}>+ {t('Add a job')}</button>
 
       <nav className="nav">
         {NAV.map((item) => (
@@ -33,18 +44,28 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
             onClick={() => setView(item.id)}
           >
             <span className="nav-icon">{item.icon}</span>
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
             {item.id === 'reminders' && dueCount > 0 && <span className="badge">{dueCount}</span>}
+            {item.id === 'account' && cloud.session && <span className={`sync-dot ${cloud.status}`} aria-hidden="true" />}
           </button>
         ))}
       </nav>
 
-      <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
-        <span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span>
-        {theme === 'light' ? 'Dark mode' : 'Light mode'}
-      </button>
+      <div className="switches">
+        <div className="lang-switch" role="group" aria-label={t('Language')}>
+          {['en', 'fr'].map((l) => (
+            <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)} aria-pressed={lang === l}>
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <button className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? t('Switch to dark mode') : t('Switch to light mode')}>
+          <span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span>
+          {theme === 'light' ? t('Dark') : t('Light')}
+        </button>
+      </div>
 
-      <p className="sidebar-foot">Everything stays in this browser. Nothing is sent anywhere.</p>
+      <p className="sidebar-foot">{syncLabel}</p>
     </aside>
   )
 }

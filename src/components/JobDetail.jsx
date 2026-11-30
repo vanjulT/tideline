@@ -1,8 +1,10 @@
 import ScoreRing from './ScoreRing.jsx'
 import { PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
+import { useT } from '../lib/i18n.js'
 
 export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onLetter }) {
+  const t = useT()
   const { job, score, parts } = item
   const { matched, missing } = parts.details
 
@@ -15,34 +17,34 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
           <div className="meta">
             <span>{job.company}</span>
             <span>{job.location}</span>
-            <span>{REMOTE_LABEL[job.remote]}</span>
+            <span>{t(REMOTE_LABEL[job.remote])}</span>
             {job.contract && job.contract !== '—' && <span>{job.contract}</span>}
           </div>
           {job.salaryMin || job.salaryMax ? (
-            <p className="salary">{formatSalary(job.salaryMin, job.salaryMax)}</p>
+            <p className="salary">{formatSalary(job.salaryMin, job.salaryMax, t)}</p>
           ) : (
-            <p className="muted small">Salary not given</p>
+            <p className="muted small">{t('Salary not given')}</p>
           )}
-          {job.source && <p className="muted tiny">Live offer via {job.source}</p>}
+          {job.source && <p className="muted tiny">{t('Live offer via {source}', { source: job.source })}</p>}
         </div>
       </div>
 
       <div className="actions">
-        <button className="btn btn-teal" onClick={onApply}>I applied ✓</button>
-        <button className="btn" onClick={onSave}>Save for later</button>
-        <button className="btn btn-ghost" onClick={onPass}>Pass</button>
-        <button className="btn btn-ghost" onClick={onLetter}>✎ Cover letter</button>
+        <button className="btn btn-teal" onClick={onApply}>{t('I applied')} ✓</button>
+        <button className="btn" onClick={onSave}>{t('Save for later')}</button>
+        <button className="btn btn-ghost" onClick={onPass}>{t('Pass')}</button>
+        <button className="btn btn-ghost" onClick={onLetter}>✎ {t('Cover letter')}</button>
         {job.url && (
           <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
-            Open ad ↗
+            {t('Open ad')} ↗
           </a>
         )}
       </div>
 
       <section>
-        <h3>Skills match</h3>
+        <h3>{t('Skills match')}</h3>
         {matched.length + missing.length === 0 ? (
-          <p className="muted small">No known skills found in this ad.</p>
+          <p className="muted small">{t('No known skills found in this ad.')}</p>
         ) : (
           <div className="skill-chips">
             {matched.map((s) => (
@@ -55,17 +57,17 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
         )}
         {missing.length > 0 && (
           <p className="muted small">
-            Coral skills are not in your CV yet. Learn one, or add it to your profile if you already know it.
+            {t('Red skills are not in your CV yet. Learn one, or add it to your profile if you already know it.')}
           </p>
         )}
       </section>
 
       <section>
-        <h3>Why this score</h3>
+        <h3>{t('Why this score')}</h3>
         <div className="breakdown">
           {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
             <div key={key} className="bar-row">
-              <span>{label}</span>
+              <span>{t(label)}</span>
               <div className="bar">
                 <div className="bar-fill" style={{ width: `${Math.round(parts[key] * 100)}%` }} />
               </div>
@@ -75,11 +77,11 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
       </section>
 
       <section>
-        <h3>About the job</h3>
-        <p className="description">{job.description || 'No description.'}</p>
+        <h3>{t('About the job')}</h3>
+        <p className="description">{job.description || t('No description.')}</p>
       </section>
 
-      <button className="link-danger" onClick={onDelete}>Delete this job</button>
+      <button className="link-danger" onClick={onDelete}>{t('Delete this job')}</button>
     </article>
   )
 }

@@ -2,8 +2,10 @@ import { useRef, useState } from 'react'
 import { downloadJson } from '../lib/storage.js'
 import { ACCEPTED, readCvFile } from '../lib/cvReader.js'
 import { suggestSearch } from '../lib/cvSearch.js'
+import { useT } from '../lib/i18n.js'
 
 export default function ProfileView({ data, setData, cvSkills, resetSample, findJobsForCv }) {
+  const t = useT()
   const backupInput = useRef(null)
   const cvInput = useRef(null)
   const [reading, setReading] = useState(false)
@@ -23,9 +25,9 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
     try {
       const text = await readCvFile(file)
       setData((d) => ({ ...d, profile: { ...d.profile, cvText: text, cvFileName: file.name } }))
-      setCvMessage({ ok: true, text: `Read ${file.name}. Check the text below, then find jobs.` })
+      setCvMessage({ ok: true, text: t('Read {file}. Check the text below, then find jobs.', { file: file.name }) })
     } catch (err) {
-      setCvMessage({ ok: false, text: err.message })
+      setCvMessage({ ok: false, text: t(err.message) })
     } finally {
       setReading(false)
     }
@@ -40,9 +42,9 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
         const parsed = JSON.parse(reader.result)
         if (!Array.isArray(parsed.jobs) || !parsed.profile) throw new Error('bad file')
         setData(parsed)
-        alert('Backup loaded.')
+        alert(t('Backup loaded.'))
       } catch {
-        alert('This file is not a Tideline backup.')
+        alert(t('This file is not a Tideline backup.'))
       }
     }
     reader.readAsText(file)
@@ -53,8 +55,8 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
     <div className="view">
       <header className="view-head">
         <div>
-          <h1>My profile</h1>
-          <p className="muted">Your CV is read in this browser to match skills and write cover letters. It is never uploaded.</p>
+          <h1>{t('My profile')}</h1>
+          <p className="muted">{t('Your CV is read in this browser to match skills and write cover letters. It is never uploaded.')}</p>
         </div>
       </header>
 
@@ -74,11 +76,11 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
             }}
           >
             <div>
-              <b>{reading ? 'Reading your CV…' : 'Drop your CV here'}</b>
-              <p className="muted small">PDF, Word (.docx) or text file</p>
+              <b>{reading ? t('Reading your CV…') : t('Drop your CV here')}</b>
+              <p className="muted small">{t('PDF, Word (.docx) or text file')}</p>
             </div>
             <button className="btn" onClick={() => cvInput.current.click()} disabled={reading}>
-              Choose file
+              {t('Choose file')}
             </button>
             <input
               ref={cvInput}
@@ -94,32 +96,34 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
           {cvMessage && <p className={`cv-message small ${cvMessage.ok ? 'ok' : 'bad'}`}>{cvMessage.text}</p>}
 
           <label className="field">
-            <span>Your name</span>
-            <input className="input" value={data.profile.name} onChange={(e) => setProfile('name', e.target.value)} placeholder="Used to sign letters and emails" />
+            <span>{t('Your name')}</span>
+            <input className="input" value={data.profile.name} onChange={(e) => setProfile('name', e.target.value)} placeholder={t('Used to sign letters and emails')} />
           </label>
           <label className="field">
-            <span>One sentence about you</span>
+            <span>{t('One sentence about you')}</span>
             <input className="input" value={data.profile.pitch} onChange={(e) => setProfile('pitch', e.target.value)} />
           </label>
           <label className="field">
-            <span>CV text {data.profile.cvFileName ? `(from ${data.profile.cvFileName})` : ''}. You can edit it.</span>
+            <span>{data.profile.cvFileName ? t('CV text (from {file}). You can edit it.', { file: data.profile.cvFileName }) : t('CV text. You can edit it.')}</span>
             <textarea className="input cv" value={data.profile.cvText} onChange={(e) => setProfile('cvText', e.target.value)} />
           </label>
         </section>
 
         <div className="profile-side">
           <section className="card cv-match">
-            <h3>Jobs for your CV</h3>
+            <h3>{t('Jobs for your CV')}</h3>
             <p className="small">
-              Your CV looks like a <b>{suggested}</b> profile. Tideline searches for that in English and French, then puts the jobs that use your skills at the top.
+              {t('Job type found in your CV:')} <b>{suggested}</b>
+              <br />
+              {t('Tideline searches for it in English and French, then puts the jobs that use your skills at the top.')}
             </p>
             <button className="btn btn-coral" onClick={() => findJobsForCv(suggested)} disabled={!data.profile.cvText.trim()}>
-              Find jobs for my CV
+              {t('Find jobs for my CV')}
             </button>
           </section>
 
           <section className="card">
-            <h3>Skills found in your CV</h3>
+            <h3>{t('Skills found in your CV')}</h3>
             {cvSkills.length ? (
               <div className="skill-chips">
                 {cvSkills.map((s) => (
@@ -127,33 +131,33 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
                 ))}
               </div>
             ) : (
-              <p className="muted small">None yet. Upload or paste your CV.</p>
+              <p className="muted small">{t('None yet. Upload or paste your CV.')}</p>
             )}
           </section>
 
           <section className="card">
-            <h3>Your data</h3>
-            <p className="muted small">Make a backup before you clear your browser.</p>
+            <h3>{t('Your data')}</h3>
+            <p className="muted small">{t('Make a backup before you clear your browser.')}</p>
             <div className="stack">
               <button className="btn" onClick={() => downloadJson(data, `tideline-backup-${new Date().toISOString().slice(0, 10)}.json`)}>
-                Download backup
+                {t('Download backup')}
               </button>
-              <button className="btn" onClick={() => backupInput.current.click()}>Load backup</button>
+              <button className="btn" onClick={() => backupInput.current.click()}>{t('Load backup')}</button>
               <input ref={backupInput} type="file" accept="application/json" hidden onChange={importFile} />
               <button
                 className="btn btn-ghost"
-                onClick={() => window.confirm('Replace everything with the sample data?') && resetSample()}
+                onClick={() => window.confirm(t('Replace everything with the sample data?')) && resetSample()}
               >
-                Reset to sample data
+                {t('Reset to sample data')}
               </button>
               <button
                 className="btn btn-ghost danger"
                 onClick={() =>
-                  window.confirm('Delete all jobs and letters? Your CV stays.') &&
+                  window.confirm(t('Delete all jobs and letters? Your CV stays.')) &&
                   setData((d) => ({ ...d, jobs: [], letters: {} }))
                 }
               >
-                Start empty
+                {t('Start empty')}
               </button>
             </div>
           </section>

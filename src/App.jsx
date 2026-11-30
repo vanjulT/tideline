@@ -6,6 +6,7 @@ import RemindersView from './components/RemindersView.jsx'
 import StatsView from './components/StatsView.jsx'
 import LettersView from './components/LettersView.jsx'
 import ProfileView from './components/ProfileView.jsx'
+import AccountView from './components/AccountView.jsx'
 import AddJobModal from './components/AddJobModal.jsx'
 import Toast from './components/Toast.jsx'
 import { loadData, saveData, newId } from './lib/storage.js'
@@ -15,11 +16,16 @@ import { addDays, daysUntil } from './lib/dates.js'
 import { STAGES } from './lib/stages.js'
 import { applyTheme, startTheme } from './lib/theme.js'
 import { DEFAULT_SEARCH, REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs } from './lib/liveJobs.js'
+import { LangContext, startLang, translate } from './lib/i18n.js'
+import { useCloudSync } from './lib/useCloudSync.js'
 
-// Older saved data may not have the live search settings yet.
+// Older saved data (or data from your account) may miss newer settings: fill them in.
+function prepare(saved) {
+  return { search: { ...DEFAULT_SEARCH }, lastSync: null, alerts: { enabled: false, email: '' }, ...saved }
+}
+
 function startData() {
-  const saved = loadData() ?? makeSampleData()
-  return { search: { ...DEFAULT_SEARCH }, lastSync: null, ...saved }
+  return prepare(loadData() ?? makeSampleData())
 }
 
 export default function App() {
@@ -30,6 +36,14 @@ export default function App() {
   const [theme, setTheme] = useState(startTheme)
 
   useEffect(() => applyTheme(theme), [theme])
+
+  // Language lives in your data, so it syncs and the daily email uses it too.
+  const lang = startLang(data.lang)
+  const t = (text, vars) => translate(lang, text, vars)
+  const setLang = (l) => setData((d) => ({ ...d, lang: l }))
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   const [syncing, setSyncing] = useState(false)
@@ -37,7 +51,15 @@ export default function App() {
   const dataRef = useRef(data)
   dataRef.current = data
 
-  useEffect(() => saveData(data), [data])
+  // Save to this browser on every change (not on the first load, so the "last changed" time stays true).
+  const lastSaved = useRef(data)
+  useEffect(() => {
+    if (data === lastSaved.current) return
+    lastSaved.current = data
+    saveData(data)
+  }, [data])
+
+  const cloud = useCloudSync(data, setData, prepare)
 
   // Get new jobs from France Travail and add the ones we have not seen yet.
   async function refreshLive(silent, searchOverride) {
@@ -53,12 +75,14 @@ export default function App() {
         liveSources: sources,
         liveQueries: queries,
       }))
-      if (errors.length) setSyncError(`Some sources failed — ${errors.join(' · ')}`)
+      if (errors.length) setSyncError(t('Some sources failed: {list}', { list: errors.join(', ') }))
       if (!silent || added > 0) {
-        showToast(added ? `${added} new live ${added === 1 ? 'job' : 'jobs'} added` : 'No new jobs right now')
+        showToast(
+          added === 0 ? t('No new jobs right now') : added === 1 ? t('1 new live job added') : t('{n} new live jobs added', { n: added }),
+        )
       }
     } catch (err) {
-      setSyncError(err.message)
+      setSyncError(t(err.message))
     } finally {
       setSyncing(false)
     }
@@ -114,7 +138,7 @@ export default function App() {
 
     updateJob(id, patch)
     const label = STAGES.find((s) => s.id === stage)?.label ?? stage
-    showToast(`“${job.title}” → ${label}`, before)
+    showToast(`“${job.title}” → ${t(label)}`, before)
   }
 
   function addJob(job) {
@@ -130,13 +154,13 @@ export default function App() {
     }
     setData((d) => ({ ...d, jobs: [newJob, ...d.jobs] }))
     setShowAdd(false)
-    showToast(`Added “${job.title}”`)
+    showToast(t('Added “{title}”', { title: job.title }))
   }
 
   function deleteJob(id) {
     const before = data
     setData((d) => ({ ...d, jobs: d.jobs.filter((j) => j.id !== id) }))
-    showToast('Job deleted', before)
+    showToast(t('Job deleted'), before)
   }
 
   // Uses the job type found in the CV as the live search, then shows the results.
@@ -167,6 +191,7 @@ export default function App() {
   }
 
   return (
+    <LangContext.Provider value={lang}>
     <div className="app">
       <Sidebar
         view={view}
@@ -174,7 +199,10 @@ export default function App() {
         dueCount={dueCount}
         onAdd={() => setShowAdd(true)}
         theme={theme}
-        toggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        toggleTheme={() => setTheme((x) => (x === 'light' ? 'dark' : 'light'))}
+        lang={lang}
+        setLang={setLang}
+        cloud={cloud}
       />
       <main className="main">
         {view === 'discover' && <DiscoverView {...shared} onAdd={() => setShowAdd(true)} />}
@@ -184,10 +212,17 @@ export default function App() {
         {view === 'letters' && (
           <LettersView {...shared} jobId={letterJobId} setJobId={setLetterJobId} />
         )}
-        {view === 'profile' && <ProfileView {...shared} resetSample={() => setData((d) => ({ ...makeSampleData(), search: d.search, lastSync: null }))} />}
+        {view === 'profile' && (
+          <ProfileView
+            {...shared}
+            resetSample={() => setData((d) => prepare({ ...makeSampleData(), search: d.search, lang: d.lang, alerts: d.alerts }))}
+          />
+        )}
+        {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} />}
       </main>
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
       {toast && <Toast message={toast.message} canUndo={!!toast.undoData} onUndo={undo} />}
     </div>
+    </LangContext.Provider>
   )
 }

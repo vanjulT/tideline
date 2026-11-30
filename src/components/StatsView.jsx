@@ -2,8 +2,12 @@ import { useMemo } from 'react'
 import { BOARD_STAGES } from '../lib/stages.js'
 import { addDays, weekStart, formatDate } from '../lib/dates.js'
 import { matchJob } from '../lib/skills.js'
+import { useT, useLang, plural } from '../lib/i18n.js'
+import SalaryCard from './SalaryCard.jsx'
 
 export default function StatsView({ data, cvSkills }) {
+  const t = useT()
+  const lang = useLang()
   const stats = useMemo(() => {
     const jobs = data.jobs
     const applied = jobs.filter((j) => j.appliedAt)
@@ -51,26 +55,26 @@ export default function StatsView({ data, cvSkills }) {
     <div className="view">
       <header className="view-head">
         <div>
-          <h1>Progress</h1>
-          <p className="muted">Job hunting is a numbers game. Here are yours.</p>
+          <h1>{t('Progress')}</h1>
+          <p className="muted">{t('Job hunting is a numbers game. Here are yours.')}</p>
         </div>
       </header>
 
       <div className="stat-cards">
-        <Stat label="Jobs tracked" value={stats.tracked} />
-        <Stat label="Applications sent" value={stats.applied} />
-        <Stat label="Interviews" value={stats.interviews} />
-        <Stat label="Response rate" value={`${stats.responseRate}%`} hint="answers ÷ applications" />
+        <Stat label={t('Jobs tracked')} value={stats.tracked} />
+        <Stat label={t('Applications sent')} value={stats.applied} />
+        <Stat label={t('Interviews')} value={stats.interviews} />
+        <Stat label={t('Response rate')} value={`${stats.responseRate}%`} hint={t('answers ÷ applications')} />
       </div>
 
       <div className="stats-grid">
         <section className="card">
-          <h3>Applications per week</h3>
+          <h3>{t('Applications per week')}</h3>
           <svg
             className="week-chart"
             viewBox={`0 -22 ${stats.weeks.length * (barW + gap)} ${chartH + 52}`}
             role="img"
-            aria-label="Applications per week for the last 8 weeks"
+            aria-label={t('Applications per week for the last 8 weeks')}
           >
             {stats.weeks.map((w, i) => {
               const h = (w.count / maxWeek) * chartH
@@ -84,7 +88,7 @@ export default function StatsView({ data, cvSkills }) {
                     </text>
                   )}
                   <text x={x + barW / 2} y={chartH + 20} textAnchor="middle" className="chart-label">
-                    {i === 7 ? 'this wk' : formatDate(w.start)}
+                    {i === 7 ? t('this wk') : formatDate(w.start, lang)}
                   </text>
                 </g>
               )
@@ -93,13 +97,13 @@ export default function StatsView({ data, cvSkills }) {
         </section>
 
         <section className="card">
-          <h3>Where your jobs are</h3>
+          <h3>{t('Where your jobs are')}</h3>
           <div className="funnel">
             {BOARD_STAGES.map((s) => {
               const n = data.jobs.filter((j) => j.stage === s.id).length
               return (
                 <div key={s.id} className="bar-row">
-                  <span>{s.label}</span>
+                  <span>{t(s.label)}</span>
                   <div className="bar">
                     <div className="bar-fill" style={{ width: `${(n / funnelMax) * 100}%`, background: s.color }} />
                   </div>
@@ -110,18 +114,20 @@ export default function StatsView({ data, cvSkills }) {
           </div>
         </section>
 
-        <section className="card">
-          <h3>Skills to learn next</h3>
+        <SalaryCard search={data.search} />
+
+        <section className="card wide">
+          <h3>{t('Skills to learn next')}</h3>
           {stats.topMissing.length === 0 ? (
-            <p className="muted small">Your CV covers every skill in your saved jobs. Nice!</p>
+            <p className="muted small">{t('Your CV covers every skill in your saved jobs. Nice!')}</p>
           ) : (
             <>
-              <p className="muted small">These come up most in jobs you are looking at, but are not in your CV.</p>
+              <p className="muted small">{t('These come up most in jobs you are looking at, but are not in your CV.')}</p>
               <ol className="learn-list">
                 {stats.topMissing.map(([skill, n]) => (
                   <li key={skill}>
                     <span className="skill miss">{skill}</span>
-                    <span className="muted small">in {n} {n === 1 ? 'job' : 'jobs'}</span>
+                    <span className="muted small">{plural(t, n, 'in {n} job', 'in {n} jobs')}</span>
                   </li>
                 ))}
               </ol>

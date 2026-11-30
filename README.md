@@ -1,66 +1,72 @@
 # 🌊 Tideline
 
-**Your job search, one wave at a time.**
+**Your job search, one wave at a time.** · **Votre recherche d’emploi, une vague à la fois.**
 
-Tideline is a personal job-search companion that runs fully in your browser. It ranks job offers against your CV, tracks every application on a board, reminds you to follow up, writes cover-letter drafts and shows your progress. No account, no server: your data stays on your device.
+Tideline is a full-stack job-search companion for France. It pulls live job offers from several job sites, ranks them against your CV, tracks every application, reminds you to follow up, drafts cover letters in French or English, shows real salary data, syncs between your devices and emails you the best new jobs every morning.
+
+Live: https://tideline-silk.vercel.app
 
 ## Features
 
-- **Live jobs**: real job offers from France Travail, Adzuna, Jooble, public employer career boards (SmartRecruiters) and Arbeitnow, searched by keywords, city and distance. They refresh on their own every 30 minutes, and the same job from two sites is only shown once.
-- **Discover**: new jobs sorted by a *tide score* (0–100). Use the sliders in "What matters to me" to change what counts most: skills match, salary, remote work, how recent the post is.
-- **Skills match**: paste your CV once. Each job shows which skills you have (teal) and which you are missing (coral).
-- **Pipeline board**: drag cards between Saved → Applied → Interview → Offer → Closed. Add notes to each card.
-- **Follow-ups**: marking a job "Applied" sets a reminder 7 days later, and an interview sets a thank-you reminder 2 days later. A ready-to-copy follow-up email comes with each reminder.
-- **Cover letters**: makes a first draft from your CV and the job ad, in 3 tones (warm, formal, short). Edit it, then copy it.
-- **Progress**: applications per week, response rate, where your jobs are, and the **skills to learn next** (the skills that come up most in the jobs you look at).
-- **Undo** after every move, plus **backup / restore** as a JSON file.
+- **Live jobs** from France Travail, Adzuna, Jooble, employer career boards (SmartRecruiters) and Arbeitnow, searched in **English and French at once** (“web developer” also finds “développeur web”), with no duplicates.
+- **Upload your CV** (PDF, Word or text, read in the browser): Tideline finds your skills and job type, then **finds matching jobs**.
+- **Tide score** (0–100): skills match, salary, remote work and freshness, weighted by what matters to you.
+- **Pipeline board** with drag and drop, notes and undo.
+- **Follow-ups**: automatic reminders and ready-to-send follow-up emails (FR/EN).
+- **Cover letters**: drafts from your CV in 3 tones, as a French *lettre de motivation* or an English letter.
+- **Progress**: applications per week, response rate, skills to learn next and **salary insights** (Adzuna data).
+- **Accounts and cloud sync** (MongoDB): your jobs, CV and letters follow you between Mac and phone.
+- **Daily email alert**: every morning, the best new jobs for your search, ranked by your CV.
+- **French / English interface**, **light and dark mode**.
 
 ## Tech
 
-- React 19 + Vite
-- Plain CSS (no UI library)
-- `localStorage` for saving data
-- A Vercel serverless function (`api/jobs.js`) that calls the job APIs in parallel, so the API keys stay secret
-- Hand-made SVG chart and score rings
-
-## Run it
-
-```bash
-npm install
-npm run dev
-```
-
-Then open the link Vite shows (usually http://localhost:5173).
-
-Live jobs need the serverless function, so they only work on Vercel, or locally with `npx vercel dev`.
-
-## Live jobs setup
-
-Two sources work with no key at all: public career boards on SmartRecruiters (Accor, Devoteam, Talan, Veolia…) and Arbeitnow (remote jobs). For more jobs, add the keys of any source below in Vercel → your project → Settings → Environment Variables, then redeploy. Sources without keys are skipped.
-
-| Source | Where to get keys | Variables |
-|---|---|---|
-| Adzuna | developer.adzuna.com | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
-| Jooble | jooble.org/api/about | `JOOBLE_KEY` |
-| France Travail | francetravail.io (Offres d'emploi API) | `FT_CLIENT_ID`, `FT_CLIENT_SECRET` |
+| Part | Tools |
+|---|---|
+| Front end | React 19, Vite, plain CSS (custom design, no UI kit), pdf.js |
+| Back end | Vercel serverless functions (Node.js) in `api/` |
+| Database | MongoDB Atlas (official `mongodb` driver) |
+| Auth | Email + password, scrypt password hashing, HMAC-signed tokens (Node `crypto`, no extra package) |
+| Email | Resend HTTP API, scheduled with a Vercel cron job |
+| Job data | France Travail, Adzuna, Jooble, SmartRecruiters, Arbeitnow APIs |
 
 ## Project structure
 
 ```
+api/
+  jobs.js              GET  live jobs for a search
+  salary.js            GET  salary spread for a job type and city
+  auth.js              POST sign up / sign in
+  data.js              GET/PUT your synced data
+  cron/daily-alert.js  morning email (called by Vercel cron)
+  _lib/                shared server code: sources, db, auth, email
 src/
-  App.jsx              main state and actions (move, add, delete, undo)
-  App.css              all styles
+  App.jsx              main state, actions, sync, language
   components/          one file per screen + small parts
-  lib/skills.js        skill dictionary + CV/job matching
-  lib/scoring.js       the tide score
-  lib/dates.js         date helpers
-  lib/storage.js       save / load / backup
-  lib/liveJobs.js      live search settings + merging new jobs
-api/jobs.js            serverless function: France Travail, Adzuna, Jooble
-  data/sampleData.js   made-up sample jobs to try the app
+  lib/                 scoring, skills, CV reading, translation, sync, storage
+vercel.json            cron schedule (06:00 UTC = 07:00 in France in winter)
 ```
 
-## Ideas for later
+## Run it locally
 
-- AI cover letters with a local Ollama model
-- Calendar export (.ics) for interviews
+```bash
+npm install
+npm run dev          # the app, without the api/ functions
+npx vercel dev       # the app and the api/ functions together
+```
+
+## Environment variables (Vercel → Settings → Environment Variables)
+
+| Name | What it is | Needed for |
+|---|---|---|
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | developer.adzuna.com | Adzuna jobs, salaries |
+| `JOOBLE_KEY` | jooble.org/api/about | Jooble jobs |
+| `FT_CLIENT_ID`, `FT_CLIENT_SECRET` | francetravail.io (optional) | France Travail jobs |
+| `MONGODB_URI` | MongoDB Atlas connection string | Accounts and sync |
+| `AUTH_SECRET` | long random string (`openssl rand -hex 32`) | Login tokens |
+| `RESEND_API_KEY` | resend.com | Daily email |
+| `CRON_SECRET` | long random string | Protects the daily email job |
+| `SITE_URL` | `https://tideline-silk.vercel.app` | Link in the daily email |
+| `ALERT_FROM` | optional, e.g. `Tideline <alerts@yourdomain.com>` | Sender, once you verify a domain on Resend |
+
+Without your own domain, Resend only sends from `onboarding@resend.dev` to the email address of your Resend account — enough for personal use.

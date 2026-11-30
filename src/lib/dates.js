@@ -18,18 +18,21 @@ export function daysUntil(date) {
   return Math.round((end - start) / DAY)
 }
 
-export function formatDate(date) {
+export function formatDate(date, lang = 'en') {
   if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  return new Date(date).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' })
 }
 
-export function timeAgo(date) {
+const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (m, k) => vars?.[k] ?? m)
+
+// Pass the app's t() to get it in the current language.
+export function timeAgo(date, t = fill) {
   const d = daysSince(date)
-  if (d <= 0) return 'today'
-  if (d === 1) return 'yesterday'
-  if (d < 7) return `${d} days ago`
+  if (d <= 0) return t('today')
+  if (d === 1) return t('yesterday')
+  if (d < 7) return t('{n} days ago', { n: d })
   const w = Math.floor(d / 7)
-  return w === 1 ? '1 week ago' : `${w} weeks ago`
+  return w === 1 ? t('1 week ago') : t('{n} weeks ago', { n: w })
 }
 
 // Monday of the week the date falls in, as "YYYY-MM-DD".

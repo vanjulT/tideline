@@ -6,6 +6,7 @@ import { tideScore, PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
+import { useT, plural } from '../lib/i18n.js'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -27,6 +28,7 @@ export default function DiscoverView({
   syncError,
   findJobsForCv,
 }) {
+  const t = useT()
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -62,13 +64,13 @@ export default function DiscoverView({
     <div className="view">
       <header className="view-head">
         <div>
-          <h1>Discover</h1>
+          <h1>{t('Discover')}</h1>
           <p className="muted">
-            {ranked.length} new {ranked.length === 1 ? 'job' : 'jobs'}, sorted by your tide score.
+            {plural(t, ranked.length, '{n} new job, sorted by your tide score.', '{n} new jobs, sorted by your tide score.')}
           </p>
         </div>
         <button className="btn btn-ghost" onClick={() => setShowTune((s) => !s)}>
-          {showTune ? 'Hide' : 'What matters to me'} ⚙
+          {showTune ? t('Hide') : t('What matters to me')} ⚙
         </button>
       </header>
 
@@ -84,11 +86,11 @@ export default function DiscoverView({
 
       {showTune && (
         <section className="card tune">
-          <p className="muted small">Move the sliders. The list re-sorts straight away.</p>
+          <p className="muted small">{t('Move the sliders. The list re-sorts straight away.')}</p>
           <div className="tune-grid">
             {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
               <label key={key} className="slider-row">
-                <span>{label}</span>
+                <span>{t(label)}</span>
                 <input
                   type="range"
                   min="0"
@@ -106,14 +108,14 @@ export default function DiscoverView({
       <div className="toolbar">
         <input
           className="input search"
-          placeholder="Search title, company, city…"
+          placeholder={t('Search title, company, city…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <div className="chips">
           {FILTERS.map((f) => (
             <button key={f.id} className={`chip ${filter === f.id ? 'on' : ''}`} onClick={() => setFilter(f.id)}>
-              {f.label}
+              {t(f.label)}
             </button>
           ))}
         </div>
@@ -121,8 +123,8 @@ export default function DiscoverView({
 
       {ranked.length === 0 ? (
         <div className="empty card">
-          <p>No new jobs here. Press “Refresh” for live jobs, or add one you found yourself.</p>
-          <button className="btn btn-coral" onClick={onAdd}>+ Add a job</button>
+          <p>{t('No new jobs here. Press “Refresh” for live jobs, or add one you found yourself.')}</p>
+          <button className="btn btn-coral" onClick={onAdd}>+ {t('Add a job')}</button>
         </div>
       ) : (
         <div className="discover">
@@ -139,17 +141,17 @@ export default function DiscoverView({
                     <div className="meta">
                       <span>{job.company}</span>
                       <span>{job.location}</span>
-                      <span>{timeAgo(job.postedAt)}</span>
+                      <span>{timeAgo(job.postedAt, t)}</span>
                     </div>
                     <div className="tags">
                       {job.source && <span className="tag tag-live">● {job.source}</span>}
-                      <span className="tag">{REMOTE_LABEL[job.remote]}</span>
+                      <span className="tag">{t(REMOTE_LABEL[job.remote])}</span>
                       {job.contract && job.contract !== '—' && <span className="tag">{job.contract}</span>}
                       {(job.salaryMin || job.salaryMax) && (
-                        <span className="tag">{formatSalary(job.salaryMin, job.salaryMax)}</span>
+                        <span className="tag">{formatSalary(job.salaryMin, job.salaryMax, t)}</span>
                       )}
                       <span className="tag tag-teal">
-                        {parts.details.matched.length}/{parts.details.jobSkills.length} skills
+                        {t('{a}/{b} skills', { a: parts.details.matched.length, b: parts.details.jobSkills.length })}
                       </span>
                     </div>
                   </div>

@@ -1,0 +1,71 @@
+// GET /api/salary?keywords=développeur web&city=Nice
+// Salary spread for a job type, from Adzuna's histogram data (yearly salaries in euros).
+// Tries the city first, then all of France if the city has too few ads with a salary.
+import { handle, HttpError } from './_lib/db.js'
+import { bothLanguages } from '../src/lib/translate.js'
+
+const MIN_ADS = 8
+
+async function histogram(what, where) {
+  const params = new URLSearchParams({
+    app_id: process.env.ADZUNA_APP_ID,
+    app_key: process.env.ADZUNA_APP_KEY,
+    what,
+    'content-type': 'application/json',
+  })
+  if (where) params.set('where', where)
+  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/fr/histogram?${params}`)
+  if (!res.ok) throw new Error(`Adzuna answered ${res.status}`)
+  const json = await res.json()
+  // Each key is the bottom of a salary band, each value the number of ads in that band.
+  return Object.entries(json.histogram ?? {})
+    .map(([from, count]) => ({ from: Number(from), count: Number(count) }))
+    .filter((b) => b.from > 0 && b.count > 0)
+    .sort((a, b) => a.from - b.from)
+}
+
+export function summarize(buckets) {
+  const total = buckets.reduce((n, b) => n + b.count, 0)
+  if (!total) return { total: 0, average: null, median: null }
+  const step = buckets.length > 1 ? buckets[1].from - buckets[0].from : 10000
+  const mid = (b) => b.from + step / 2
+  const average = Math.round(buckets.reduce((n, b) => n + mid(b) * b.count, 0) / total / 100) * 100
+  let running = 0
+  const median = mid(buckets.find((b) => (running += b.count) >= total / 2))
+  return { total, average, median: Math.round(median / 100) * 100 }
+}
+
+export default handle(async (req, res) => {
+  if (!process.env.ADZUNA_APP_ID || !process.env.ADZUNA_APP_KEY) {
+    throw new HttpError(503, 'Salary data needs your Adzuna keys in Vercel.')
+  }
+  const keywords = String(req.query.keywords ?? 'développeur').slice(0, 100)
+  const city = String(req.query.city ?? 'Nice').slice(0, 60)
+  const queries = bothLanguages(keywords)
+
+  // Pick the language that finds the most ads with a salary.
+  const pickBest = async (where) => {
+    const lists = await Promise.allSettled(queries.map((q) => histogram(q, where)))
+    let best = null
+    lists.forEach((l, i) => {
+      if (l.status !== 'fulfilled') return
+      const s = summarize(l.value)
+      if (!best || s.total > best.total) best = { query: queries[i], buckets: l.value, ...s }
+    })
+    return best
+  }
+
+  let result = await pickBest(city)
+  let scope = 'city'
+  if (!result || result.total < MIN_ADS) {
+    const france = await pickBest('')
+    if (france && france.total > (result?.total ?? 0)) {
+      result = france
+      scope = 'france'
+    }
+  }
+  if (!result || !result.total) return res.status(200).json({ total: 0, keywords, city })
+
+  res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=3600')
+  return res.status(200).json({ ...result, scope, city, keywords })
+})

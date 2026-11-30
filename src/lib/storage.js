@@ -9,9 +9,19 @@ export function loadData() {
   }
 }
 
-export function saveData(data) {
+// When this browser's data last changed (used to decide which copy is newer when syncing).
+export function localSavedAt() {
+  try {
+    return Number(localStorage.getItem(`${KEY}-saved-at`)) || 0
+  } catch {
+    return 0
+  }
+}
+
+export function saveData(data, stamp = Date.now()) {
   try {
     localStorage.setItem(KEY, JSON.stringify(data))
+    localStorage.setItem(`${KEY}-saved-at`, String(stamp))
   } catch {
     // Storage can be full or blocked. The app still works for this visit.
   }
