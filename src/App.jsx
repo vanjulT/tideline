@@ -40,9 +40,15 @@ export default function App() {
     setSyncing(true)
     setSyncError(null)
     try {
-      const live = await fetchLiveJobs(dataRef.current.search)
+      const { jobs: live, sources, errors } = await fetchLiveJobs(dataRef.current.search)
       const { added } = mergeLiveJobs(dataRef.current.jobs, live)
-      setData((d) => ({ ...d, jobs: mergeLiveJobs(d.jobs, live).jobs, lastSync: new Date().toISOString() }))
+      setData((d) => ({
+        ...d,
+        jobs: mergeLiveJobs(d.jobs, live).jobs,
+        lastSync: new Date().toISOString(),
+        liveSources: sources,
+      }))
+      if (errors.length) setSyncError(`Some sources failed — ${errors.join(' · ')}`)
       if (!silent || added > 0) {
         showToast(added ? `${added} new live ${added === 1 ? 'job' : 'jobs'} added` : 'No new jobs right now')
       }

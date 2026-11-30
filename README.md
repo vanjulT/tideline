@@ -6,7 +6,7 @@ Tideline is a personal job-search companion that runs fully in your browser. It 
 
 ## Features
 
-- **Live jobs**: real job offers from France Travail, Adzuna and Jooble, searched by keywords, city and distance. They refresh on their own every 30 minutes, and the same job from two sites is only shown once.
+- **Live jobs**: real job offers from France Travail, Adzuna, Jooble, public employer career boards (SmartRecruiters) and Arbeitnow, searched by keywords, city and distance. They refresh on their own every 30 minutes, and the same job from two sites is only shown once.
 - **Discover**: new jobs sorted by a *tide score* (0–100). Use the sliders in "What matters to me" to change what counts most: skills match, salary, remote work, how recent the post is.
 - **Skills match**: paste your CV once. Each job shows which skills you have (teal) and which you are missing (coral).
 - **Pipeline board**: drag cards between Saved → Applied → Interview → Offer → Closed. Add notes to each card.
@@ -36,7 +36,7 @@ Live jobs need the serverless function, so they only work on Vercel, or locally 
 
 ## Live jobs setup
 
-Add the keys of any source you want in Vercel → your project → Settings → Environment Variables, then redeploy. Sources without keys are skipped.
+Two sources work with no key at all: public career boards on SmartRecruiters (Accor, Devoteam, Talan, Veolia…) and Arbeitnow (remote jobs). For more jobs, add the keys of any source below in Vercel → your project → Settings → Environment Variables, then redeploy. Sources without keys are skipped.
 
 | Source | Where to get keys | Variables |
 |---|---|---|

@@ -23,7 +23,7 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
           <span className={`live-dot ${syncing ? 'pulse' : ''} ${syncError ? 'off' : ''}`} />
           <b>Live jobs</b>
           <span className="muted small">
-            {data.liveSources?.length ? `from ${data.liveSources.join(', ')}` : 'France Travail · Adzuna · Jooble'} · updated{' '}
+            {data.liveSources?.length ? `from ${data.liveSources.join(', ')}` : 'job sites'} · updated{' '}
             {minutesAgo(data.lastSync)}
           </span>
         </div>

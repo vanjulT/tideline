@@ -3,6 +3,8 @@
 //   France Travail -> FT_CLIENT_ID + FT_CLIENT_SECRET
 //   Adzuna         -> ADZUNA_APP_ID + ADZUNA_APP_KEY
 //   Jooble         -> JOOBLE_KEY
+//   SmartRecruiters (public career boards of a few big employers) -> no key
+//   Arbeitnow (remote + Europe tech jobs)                         -> no key
 // The keys stay on the server and never reach the browser.
 
 const env = process.env
@@ -190,12 +192,105 @@ async function searchJooble({ keywords, city }) {
   return (json.jobs ?? []).map(normalizeJooble)
 }
 
+// ---------- SmartRecruiters (no key) ----------
+// Public career boards of employers hiring in France. Add more company ids here.
+const SMART_BOARDS = {
+  AccorHotel: 'Accor',
+  Believe: 'Believe',
+  Devoteam: 'Devoteam',
+  EgisGroup: 'Egis',
+  Eurofins: 'Eurofins',
+  GroupementMousquetaires: 'Les Mousquetaires',
+  Talan: 'Talan',
+  VeoliaEnvironnementSA: 'Veolia',
+}
+
+export function normalizeSmartRecruiters(board, o) {
+  const place = o.location ?? {}
+  const city = [place.city, place.region].filter(Boolean).join(', ')
+  const type = o.typeOfEmployment?.label ?? ''
+  return {
+    externalId: `sr-${board}-${o.id}`,
+    source: SMART_BOARDS[board] ?? board,
+    title: o.name ?? 'Job offer',
+    company: o.company?.name ?? SMART_BOARDS[board] ?? board,
+    location: city || 'France',
+    remote: place.remote ? 'remote' : place.hybrid ? 'hybrid' : 'onsite',
+    contract: /permanent|cdi|full/i.test(type) ? 'CDI' : /temporary|cdd|contract/i.test(type) ? 'CDD' : /intern|stage/i.test(type) ? 'Stage' : type || '—',
+    salaryMin: null,
+    salaryMax: null,
+    description: [o.function?.label, o.department?.label, o.experienceLevel?.label].filter(Boolean).join(' · '),
+    url: `https://jobs.smartrecruiters.com/${board}/${o.id}`,
+    postedAt: o.releasedDate ?? new Date().toISOString(),
+  }
+}
+
+async function searchSmartRecruiters({ keywords }) {
+  const boards = Object.keys(SMART_BOARDS)
+  const lists = await Promise.allSettled(
+    boards.map(async (board) => {
+      const params = new URLSearchParams({ country: 'fr', q: keywords, limit: '50', destination: 'PUBLIC' })
+      const res = await fetch(`https://api.smartrecruiters.com/v1/companies/${board}/postings?${params}`, {
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) throw new Error(`${board} answered ${res.status}`)
+      const json = await res.json()
+      return (json.content ?? [])
+        .filter((o) => String(o.location?.country ?? '').toLowerCase() === 'fr')
+        .map((o) => normalizeSmartRecruiters(board, o))
+    }),
+  )
+  const ok = lists.filter((l) => l.status === 'fulfilled')
+  if (!ok.length) throw new Error('no career board answered')
+  return ok.flatMap((l) => l.value)
+}
+
+// ---------- Arbeitnow (no key) ----------
+// Mostly Germany, so we keep only remote jobs and jobs in France.
+
+export function normalizeArbeitnow(o) {
+  const text = stripHtml(o.description)
+  const types = (o.job_types ?? []).join(' ')
+  return {
+    externalId: `an-${o.slug}`,
+    source: 'Arbeitnow',
+    title: o.title ?? 'Job offer',
+    company: o.company_name ?? 'Company not given',
+    location: o.remote ? `Remote${o.location ? ` (${o.location})` : ''}` : o.location || 'Europe',
+    remote: o.remote ? 'remote' : detectRemote(text),
+    contract: /intern/i.test(types) ? 'Stage' : /contract|freelance/i.test(types) ? 'Freelance' : /full|permanent/i.test(types) ? 'CDI' : '—',
+    salaryMin: null,
+    salaryMax: null,
+    description: `${(o.tags ?? []).join(', ')}. ${text}`.slice(0, 3000),
+    url: o.url,
+    postedAt: o.created_at ? new Date(o.created_at * 1000).toISOString() : new Date().toISOString(),
+  }
+}
+
+async function searchArbeitnow() {
+  const pages = await Promise.all(
+    [1, 2].map(async (page) => {
+      const res = await fetch(`https://www.arbeitnow.com/api/job-board-api?page=${page}`, {
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) throw new Error(`answered ${res.status}`)
+      return (await res.json()).data ?? []
+    }),
+  )
+  return pages
+    .flat()
+    .filter((o) => o.remote || /france|paris|nice|lyon|marseille|toulouse|bordeaux|lille|nantes/i.test(o.location ?? ''))
+    .map(normalizeArbeitnow)
+}
+
 // ---------- the endpoint ----------
 
 const SOURCES = [
   { name: 'France Travail', ready: () => env.FT_CLIENT_ID && env.FT_CLIENT_SECRET, search: searchFranceTravail },
   { name: 'Adzuna', ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna },
   { name: 'Jooble', ready: () => env.JOOBLE_KEY, search: searchJooble },
+  { name: 'Career boards', ready: () => true, search: searchSmartRecruiters },
+  { name: 'Arbeitnow', ready: () => true, search: searchArbeitnow },
 ]
 
 // The same job often appears on several sites: keep only the first one.

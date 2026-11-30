@@ -23,9 +23,11 @@ export const DEFAULT_SEARCH = {
 export const REFRESH_MINUTES = 30
 
 export async function fetchLiveJobs(search) {
+  const city = CITIES.find((c) => c.code === search.commune)?.name.replace(/\s*\(.*\)/, '') ?? 'Nice'
   const params = new URLSearchParams({
     keywords: search.keywords,
     commune: search.commune,
+    city,
     distance: String(search.distance),
   })
 
@@ -37,7 +39,7 @@ export async function fetchLiveJobs(search) {
 
   const json = await res.json()
   if (!res.ok) throw new Error(json.error ?? 'Could not load live jobs.')
-  return json.jobs ?? []
+  return { jobs: json.jobs ?? [], sources: json.sources ?? [], errors: json.errors ?? [] }
 }
 
 // Adds only jobs we have never seen before, in any column.

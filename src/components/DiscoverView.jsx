@@ -125,7 +125,7 @@ export default function DiscoverView({
                       {job.company} · {job.location} · {timeAgo(job.postedAt)}
                     </div>
                     <div className="tags">
-                      {job.source && <span className="tag tag-live">● Live</span>}
+                      {job.source && <span className="tag tag-live">● {job.source}</span>}
                       <span className="tag">{REMOTE_LABEL[job.remote]}</span>
                       <span className="tag">{job.contract}</span>
                       <span className="tag">{formatSalary(job.salaryMin, job.salaryMax)}</span>
