@@ -42,7 +42,7 @@ export function tideScore(job, cvSkills, priorities) {
 }
 
 export function scoreColor(score) {
-  if (score >= 70) return 'var(--teal)'
-  if (score >= 45) return 'var(--sun-dark)'
-  return 'var(--coral)'
+  if (score >= 70) return 'var(--good)'
+  if (score >= 45) return 'var(--mid)'
+  return 'var(--low)'
 }

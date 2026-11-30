@@ -11,11 +11,11 @@ export default function Sidebar({ view, setView, dueCount, onAdd }) {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
-          <rect width="32" height="32" rx="8" fill="#1d2a3a" />
-          <path d="M5 19c3.5 0 3.5-4 7-4s3.5 4 7 4 3.5-4 7-4" stroke="#e86a4f" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-          <path d="M5 25c3.5 0 3.5-4 7-4s3.5 4 7 4 3.5-4 7-4" stroke="#7fc8c0" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-          <circle cx="22" cy="9" r="3" fill="#f4c95d" />
+        <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+          <circle cx="16" cy="16" r="14.5" fill="none" stroke="#56C6E8" strokeWidth="1.5" strokeDasharray="2 2.6" />
+          <path d="M6 17c3.3 0 3.3-3 6.6-3s3.3 3 6.6 3 3.3-3 6.6-3" stroke="#56C6E8" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          <path d="M8 22c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4" stroke="#2E5F95" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <circle cx="16" cy="9" r="2.6" fill="#FFB020" />
         </svg>
         <div>
           <div className="brand-name">Tideline</div>

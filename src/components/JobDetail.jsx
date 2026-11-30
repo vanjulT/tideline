@@ -9,13 +9,20 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
   return (
     <article className="card detail">
       <div className="detail-head">
-        <ScoreRing score={score} size={68} />
+        <ScoreRing score={score} size={76} />
         <div>
           <h2>{job.title}</h2>
-          <p className="muted">
-            {job.company} · {job.location} · {REMOTE_LABEL[job.remote]} · {job.contract}
-          </p>
-          <p className="salary">{formatSalary(job.salaryMin, job.salaryMax)}</p>
+          <div className="meta">
+            <span>{job.company}</span>
+            <span>{job.location}</span>
+            <span>{REMOTE_LABEL[job.remote]}</span>
+            {job.contract && job.contract !== '—' && <span>{job.contract}</span>}
+          </div>
+          {job.salaryMin || job.salaryMax ? (
+            <p className="salary">{formatSalary(job.salaryMin, job.salaryMax)}</p>
+          ) : (
+            <p className="muted small">Salary not given</p>
+          )}
           {job.source && <p className="muted tiny">Live offer via {job.source}</p>}
         </div>
       </div>

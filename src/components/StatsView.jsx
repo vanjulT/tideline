@@ -77,7 +77,7 @@ export default function StatsView({ data, cvSkills }) {
               const x = i * (barW + gap) + gap / 2
               return (
                 <g key={w.start}>
-                  <rect x={x} y={chartH - h} width={barW} height={Math.max(h, 2)} rx="5" fill={i === 7 ? 'var(--coral)' : 'var(--teal)'} />
+                  <rect x={x} y={chartH - h} width={barW} height={Math.max(h, 2)} rx="5" fill={i === 7 ? 'var(--buoy)' : 'var(--sonar)'} />
                   {w.count > 0 && (
                     <text x={x + barW / 2} y={chartH - h - 6} textAnchor="middle" className="chart-num">
                       {w.count}

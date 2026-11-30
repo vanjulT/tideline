@@ -23,8 +23,7 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
           <span className={`live-dot ${syncing ? 'pulse' : ''} ${syncError ? 'off' : ''}`} />
           <b>Live jobs</b>
           <span className="muted small">
-            {data.liveSources?.length ? `from ${data.liveSources.join(', ')}` : 'job sites'} · updated{' '}
-            {minutesAgo(data.lastSync)}
+            {data.liveSources?.length ? `from ${data.liveSources.join(', ')}` : 'from job sites'}, updated {minutesAgo(data.lastSync)}
           </span>
         </div>
         <label className="toggle small">
@@ -63,8 +62,8 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
       </form>
 
       <p className="muted tiny live-lang">
-        🌐 Searches in English and French
-        {data.liveQueries?.length > 1 && ` — last search: “${data.liveQueries[0]}” + “${data.liveQueries[1]}”`}
+        Searches in English and French
+        {data.liveQueries?.length > 1 && `: “${data.liveQueries[0]}” and “${data.liveQueries[1]}”`}
       </p>
 
       {syncError && <p className="live-error small">{syncError}</p>}

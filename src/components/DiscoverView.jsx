@@ -127,14 +127,18 @@ export default function DiscoverView({
                   <ScoreRing score={score} />
                   <div className="job-row-text">
                     <div className="job-title">{job.title}</div>
-                    <div className="muted small">
-                      {job.company} · {job.location} · {timeAgo(job.postedAt)}
+                    <div className="meta">
+                      <span>{job.company}</span>
+                      <span>{job.location}</span>
+                      <span>{timeAgo(job.postedAt)}</span>
                     </div>
                     <div className="tags">
                       {job.source && <span className="tag tag-live">● {job.source}</span>}
                       <span className="tag">{REMOTE_LABEL[job.remote]}</span>
-                      <span className="tag">{job.contract}</span>
-                      <span className="tag">{formatSalary(job.salaryMin, job.salaryMax)}</span>
+                      {job.contract && job.contract !== '—' && <span className="tag">{job.contract}</span>}
+                      {(job.salaryMin || job.salaryMax) && (
+                        <span className="tag">{formatSalary(job.salaryMin, job.salaryMax)}</span>
+                      )}
                       <span className="tag tag-teal">
                         {parts.details.matched.length}/{parts.details.jobSkills.length} skills
                       </span>
