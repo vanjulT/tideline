@@ -13,7 +13,7 @@ export function startTheme() {
 
 export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#eaf2fa' : '#081A2E')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#fffdf3' : '#15233a')
   try {
     localStorage.setItem(KEY, theme)
   } catch {

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import ScoreRing from './ScoreRing.jsx'
 import JobDetail from './JobDetail.jsx'
 import LivePanel from './LivePanel.jsx'
 import { tideScore, PRIORITY_LABELS } from '../lib/scoring.js'
@@ -7,6 +6,30 @@ import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
 import { useT, plural } from '../lib/i18n.js'
+import { daysUntil } from '../lib/dates.js'
+
+// Soft colour pairs for company letter tiles (background, letter). Picked from the company name.
+const TILES = [
+  ['#e2efe5', '#305f50'],
+  ['#e4ebff', '#395b9b'],
+  ['#f3eddd', '#665b3c'],
+  ['#dcefee', '#2e6966'],
+  ['#eaf0e0', '#496149'],
+  ['#e3edfb', '#385d7b'],
+]
+
+export function CompanyTile({ name = '?' }) {
+  const [bg, fg] = TILES[name.split('').reduce((n, c) => n + c.charCodeAt(0), 0) % TILES.length]
+  return (
+    <span className="company-tile" style={{ '--tile': bg, '--tile-ink': fg }} aria-hidden="true">
+      {name.trim().charAt(0).toUpperCase() || '?'}
+    </span>
+  )
+}
+
+function matchClass(score) {
+  return score >= 70 ? 'high' : score >= 45 ? 'mid' : 'low'
+}
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -50,6 +73,9 @@ export default function DiscoverView({
   }, [data.jobs, data.priorities, cvSkills, filter, search])
 
   const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
+  const best = ranked[0]
+  const count = (stage) => data.jobs.filter((j) => j.stage === stage).length
+  const dueCount = data.jobs.filter((j) => j.followUpAt && daysUntil(j.followUpAt) <= 0).length
 
   function setPriority(key, value) {
     setData((d) => ({ ...d, priorities: { ...d.priorities, [key]: Number(value) } }))
@@ -62,17 +88,60 @@ export default function DiscoverView({
 
   return (
     <div className="view">
-      <header className="view-head">
-        <div>
-          <h1>{t('Discover')}</h1>
-          <p className="muted">
+      <header className="hero">
+        <div className="hero-text">
+          <h1 className="display">{t('Job search')}</h1>
+          <p className="hero-sub">
             {plural(t, ranked.length, '{n} new job, sorted by your tide score.', '{n} new jobs, sorted by your tide score.')}
           </p>
+          <div className="hero-actions">
+            <button className="btn" onClick={() => setShowTune((s) => !s)} aria-expanded={showTune}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />
+              </svg>
+              {showTune ? t('Hide') : t('What matters to me')}
+            </button>
+            <button className="btn" onClick={onAdd}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              {t('Add a job')}
+            </button>
+          </div>
         </div>
-        <button className="btn btn-ghost" onClick={() => setShowTune((s) => !s)}>
-          {showTune ? t('Hide') : t('What matters to me')} ⚙
-        </button>
+        {best && (
+          <button className="match-ticket" onClick={() => setSelectedId(best.job.id)}>
+            <span className="match-ticket-label">{t('Highest match')}</span>
+            <span className="match-ticket-value">
+              {best.score}
+              <span>%</span>
+            </span>
+            <span className="match-scale">
+              <span style={{ width: `${best.score}%` }} />
+            </span>
+            <span className="match-ticket-role">{best.job.title}</span>
+          </button>
+        )}
       </header>
+
+      <div className="stats-strip">
+        <div className="strip-stat">
+          <span><b>{t('New jobs')}</b><small>{t('To look at')}</small></span>
+          <strong>{count('inbox')}</strong>
+        </div>
+        <div className="strip-stat">
+          <span><b>{t('Saved')}</b><small>{t('For later')}</small></span>
+          <strong>{count('saved')}</strong>
+        </div>
+        <div className="strip-stat">
+          <span><b>{t('Applications')}</b><small>{t('In progress')}</small></span>
+          <strong>{count('applied') + count('interview')}</strong>
+        </div>
+        <div className="strip-stat">
+          <span><b>{t('Follow-ups due')}</b><small>{t('Today or earlier')}</small></span>
+          <strong className="signal">{dueCount}</strong>
+        </div>
+      </div>
 
       <LivePanel
         data={data}
@@ -128,6 +197,14 @@ export default function DiscoverView({
         </div>
       ) : (
         <div className="discover">
+          <section className="panel">
+          <div className="panel-head">
+            <h2>{t('Ranked jobs')}</h2>
+          </div>
+          <div className="list-head" aria-hidden="true">
+            <span>{t('Job')}</span>
+            <span>{t('Match')}</span>
+          </div>
           <ul className="job-list">
             {ranked.map(({ job, score, parts }) => (
               <li key={job.id}>
@@ -135,7 +212,7 @@ export default function DiscoverView({
                   className={`job-row ${selected?.job.id === job.id ? 'selected' : ''}`}
                   onClick={() => setSelectedId(job.id)}
                 >
-                  <ScoreRing score={score} />
+                  <CompanyTile name={job.company} />
                   <div className="job-row-text">
                     <div className="job-title">{job.title}</div>
                     <div className="meta">
@@ -155,10 +232,12 @@ export default function DiscoverView({
                       </span>
                     </div>
                   </div>
+                  <span className={`match-badge ${matchClass(score)}`}>{t('{n}% match', { n: score })}</span>
                 </button>
               </li>
             ))}
           </ul>
+          </section>
 
           {selected && (
             <JobDetail
