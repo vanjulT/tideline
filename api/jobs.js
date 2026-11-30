@@ -46,6 +46,39 @@ function parseLooseSalary(text = '') {
   return [Math.min(...yearly), Math.max(...yearly)]
 }
 
+// The free feeds do not really filter by keywords, so we do it ourselves.
+// French search words also match their English versions.
+const SYNONYMS = {
+  developpeur: ['developer', 'engineer', 'software', 'programmer'],
+  developpeuse: ['developer', 'engineer', 'software'],
+  dev: ['developer', 'engineer'],
+  ingenieur: ['engineer'],
+  technicien: ['technician', 'support'],
+  informatique: ['it', 'software', 'developer'],
+  web: ['web', 'frontend', 'front-end', 'fullstack', 'full stack', 'full-stack'],
+  logiciel: ['software'],
+  donnees: ['data'],
+  stagiaire: ['intern', 'internship'],
+  alternance: ['apprentice', 'apprenticeship', 'work-study'],
+}
+
+function plain(text = '') {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+export function keywordFilter(keywords = '') {
+  const words = plain(keywords)
+    .split(/[^a-z0-9+#.]+/)
+    .filter((w) => w.length >= 2)
+  if (!words.length) return () => true
+  const terms = new Set(words.flatMap((w) => [w, ...(SYNONYMS[w] ?? [])]))
+  const regexes = [...terms].map((t) => new RegExp(`(?<![a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
+  return (text) => {
+    const t = plain(text)
+    return regexes.some((re) => re.test(t))
+  }
+}
+
 // ---------- France Travail ----------
 
 let ftToken = null
@@ -226,6 +259,7 @@ export function normalizeSmartRecruiters(board, o) {
 }
 
 async function searchSmartRecruiters({ keywords }) {
+  const matches = keywordFilter(keywords)
   const boards = Object.keys(SMART_BOARDS)
   const lists = await Promise.allSettled(
     boards.map(async (board) => {
@@ -237,6 +271,7 @@ async function searchSmartRecruiters({ keywords }) {
       const json = await res.json()
       return (json.content ?? [])
         .filter((o) => String(o.location?.country ?? '').toLowerCase() === 'fr')
+        .filter((o) => matches(`${o.name} ${o.function?.label ?? ''}`))
         .map((o) => normalizeSmartRecruiters(board, o))
     }),
   )
@@ -267,7 +302,8 @@ export function normalizeArbeitnow(o) {
   }
 }
 
-async function searchArbeitnow() {
+async function searchArbeitnow({ keywords }) {
+  const matches = keywordFilter(keywords)
   const pages = await Promise.all(
     [1, 2].map(async (page) => {
       const res = await fetch(`https://www.arbeitnow.com/api/job-board-api?page=${page}`, {
@@ -280,6 +316,7 @@ async function searchArbeitnow() {
   return pages
     .flat()
     .filter((o) => o.remote || /france|paris|nice|lyon|marseille|toulouse|bordeaux|lille|nantes/i.test(o.location ?? ''))
+    .filter((o) => matches(`${o.title} ${(o.tags ?? []).join(' ')}`))
     .map(normalizeArbeitnow)
 }
 

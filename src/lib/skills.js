@@ -54,6 +54,7 @@ export function matchJob(cvSkills, job) {
   const cvSet = new Set(cvSkills)
   const matched = jobSkills.filter((s) => cvSet.has(s))
   const missing = jobSkills.filter((s) => !cvSet.has(s))
-  const ratio = jobSkills.length ? matched.length / jobSkills.length : 0.5
+  // No tech skills found in the ad: probably not a tech job, so it scores low.
+  const ratio = jobSkills.length ? matched.length / jobSkills.length : 0.1
   return { jobSkills, matched, missing, ratio }
 }
