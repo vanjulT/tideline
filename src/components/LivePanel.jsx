@@ -22,7 +22,10 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
         <div className="live-title">
           <span className={`live-dot ${syncing ? 'pulse' : ''} ${syncError ? 'off' : ''}`} />
           <b>Live jobs</b>
-          <span className="muted small">from France Travail · updated {minutesAgo(data.lastSync)}</span>
+          <span className="muted small">
+            {data.liveSources?.length ? `from ${data.liveSources.join(', ')}` : 'France Travail · Adzuna · Jooble'} · updated{' '}
+            {minutesAgo(data.lastSync)}
+          </span>
         </div>
         <label className="toggle small">
           <input type="checkbox" checked={search.auto} onChange={(e) => setSearch('auto', e.target.checked)} />
