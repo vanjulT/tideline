@@ -1,0 +1,48 @@
+import { matchJob } from './skills.js'
+import { daysSince } from './dates.js'
+
+export const DEFAULT_PRIORITIES = {
+  match: 8,
+  salary: 4,
+  remote: 5,
+  freshness: 3,
+}
+
+export const PRIORITY_LABELS = {
+  match: 'Skills match my CV',
+  salary: 'Good salary',
+  remote: 'Remote / hybrid',
+  freshness: 'Recently posted',
+}
+
+const REMOTE_VALUE = { remote: 1, hybrid: 0.65, onsite: 0.2 }
+
+// Each part gives a number from 0 to 1.
+export function scoreParts(job, cvSkills) {
+  const match = matchJob(cvSkills, job)
+  const top = job.salaryMax || job.salaryMin || 0
+  const salary = top ? Math.min(1, Math.max(0, (top - 22000) / (55000 - 22000))) : 0.4
+  const remote = REMOTE_VALUE[job.remote] ?? 0.3
+  const freshness = Math.max(0, 1 - daysSince(job.postedAt) / 30)
+  return { match: match.ratio, salary, remote, freshness, details: match }
+}
+
+// The final "tide score" from 0 to 100, weighted by what you care about.
+export function tideScore(job, cvSkills, priorities) {
+  const parts = scoreParts(job, cvSkills)
+  let total = 0
+  let weights = 0
+  for (const key of Object.keys(DEFAULT_PRIORITIES)) {
+    const w = Number(priorities[key] ?? 0)
+    total += parts[key] * w
+    weights += w
+  }
+  const score = weights ? Math.round((total / weights) * 100) : 0
+  return { score, parts }
+}
+
+export function scoreColor(score) {
+  if (score >= 70) return 'var(--teal)'
+  if (score >= 45) return 'var(--sun-dark)'
+  return 'var(--coral)'
+}

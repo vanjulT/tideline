@@ -1,0 +1,77 @@
+import ScoreRing from './ScoreRing.jsx'
+import { PRIORITY_LABELS } from '../lib/scoring.js'
+import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
+
+export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onLetter }) {
+  const { job, score, parts } = item
+  const { matched, missing } = parts.details
+
+  return (
+    <article className="card detail">
+      <div className="detail-head">
+        <ScoreRing score={score} size={68} />
+        <div>
+          <h2>{job.title}</h2>
+          <p className="muted">
+            {job.company} · {job.location} · {REMOTE_LABEL[job.remote]} · {job.contract}
+          </p>
+          <p className="salary">{formatSalary(job.salaryMin, job.salaryMax)}</p>
+        </div>
+      </div>
+
+      <div className="actions">
+        <button className="btn btn-teal" onClick={onApply}>I applied ✓</button>
+        <button className="btn" onClick={onSave}>Save for later</button>
+        <button className="btn btn-ghost" onClick={onPass}>Pass</button>
+        <button className="btn btn-ghost" onClick={onLetter}>✎ Cover letter</button>
+        {job.url && (
+          <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
+            Open ad ↗
+          </a>
+        )}
+      </div>
+
+      <section>
+        <h3>Skills match</h3>
+        {matched.length + missing.length === 0 ? (
+          <p className="muted small">No known skills found in this ad.</p>
+        ) : (
+          <div className="skill-chips">
+            {matched.map((s) => (
+              <span key={s} className="skill have">✓ {s}</span>
+            ))}
+            {missing.map((s) => (
+              <span key={s} className="skill miss">+ {s}</span>
+            ))}
+          </div>
+        )}
+        {missing.length > 0 && (
+          <p className="muted small">
+            Coral skills are not in your CV yet. Learn one, or add it to your profile if you already know it.
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h3>Why this score</h3>
+        <div className="breakdown">
+          {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
+            <div key={key} className="bar-row">
+              <span>{label}</span>
+              <div className="bar">
+                <div className="bar-fill" style={{ width: `${Math.round(parts[key] * 100)}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h3>About the job</h3>
+        <p className="description">{job.description || 'No description.'}</p>
+      </section>
+
+      <button className="link-danger" onClick={onDelete}>Delete this job</button>
+    </article>
+  )
+}
