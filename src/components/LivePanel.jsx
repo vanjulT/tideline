@@ -44,7 +44,7 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
           className="input"
           value={search.keywords}
           onChange={(e) => setSearch('keywords', e.target.value)}
-          placeholder="Keywords, e.g. développeur react"
+          placeholder="Keywords in English or French, e.g. web developer"
           aria-label="Keywords"
         />
         <select className="input" value={search.commune} onChange={(e) => setSearch('commune', e.target.value)} aria-label="City">
@@ -61,6 +61,11 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
           {syncing ? 'Searching…' : '↻ Refresh'}
         </button>
       </form>
+
+      <p className="muted tiny live-lang">
+        🌐 Searches in English and French
+        {data.liveQueries?.length > 1 && ` — last search: “${data.liveQueries[0]}” + “${data.liveQueries[1]}”`}
+      </p>
 
       {syncError && <p className="live-error small">{syncError}</p>}
     </section>

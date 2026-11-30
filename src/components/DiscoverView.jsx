@@ -5,6 +5,7 @@ import LivePanel from './LivePanel.jsx'
 import { tideScore, PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { timeAgo } from '../lib/dates.js'
+import { bothLanguages, plain } from '../lib/translate.js'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -31,11 +32,16 @@ export default function DiscoverView({
   const [showTune, setShowTune] = useState(false)
 
   const ranked = useMemo(() => {
-    const q = search.trim().toLowerCase()
+    // The search box works in English and French too.
+    const queries = search.trim() ? bothLanguages(search).map(plain) : []
     return data.jobs
       .filter((j) => j.stage === 'inbox')
       .filter((j) => filter === 'all' || j.remote === filter)
-      .filter((j) => !q || `${j.title} ${j.company} ${j.location} ${j.description}`.toLowerCase().includes(q))
+      .filter((j) => {
+        if (!queries.length) return true
+        const text = plain(`${j.title} ${j.company} ${j.location} ${j.description}`)
+        return queries.some((q) => text.includes(q))
+      })
       .map((j) => ({ job: j, ...tideScore(j, cvSkills, data.priorities) }))
       .sort((a, b) => b.score - a.score)
   }, [data.jobs, data.priorities, cvSkills, filter, search])

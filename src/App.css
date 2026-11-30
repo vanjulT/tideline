@@ -133,6 +133,7 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .live-dot.pulse { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
 .live-form { display: grid; grid-template-columns: 1fr 220px 110px auto; gap: 8px; }
+.live-lang { margin-top: 8px; }
 .live-error { color: #b4472f; background: var(--coral-soft); border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
 .toggle { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); cursor: pointer; }
 .toggle input { accent-color: var(--teal); }

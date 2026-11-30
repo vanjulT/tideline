@@ -40,13 +40,14 @@ export default function App() {
     setSyncing(true)
     setSyncError(null)
     try {
-      const { jobs: live, sources, errors } = await fetchLiveJobs(dataRef.current.search)
+      const { jobs: live, sources, errors, queries } = await fetchLiveJobs(dataRef.current.search)
       const { added } = mergeLiveJobs(dataRef.current.jobs, live)
       setData((d) => ({
         ...d,
         jobs: mergeLiveJobs(d.jobs, live).jobs,
         lastSync: new Date().toISOString(),
         liveSources: sources,
+        liveQueries: queries,
       }))
       if (errors.length) setSyncError(`Some sources failed — ${errors.join(' · ')}`)
       if (!silent || added > 0) {

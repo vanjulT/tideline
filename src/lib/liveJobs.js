@@ -39,7 +39,7 @@ export async function fetchLiveJobs(search) {
 
   const json = await res.json()
   if (!res.ok) throw new Error(json.error ?? 'Could not load live jobs.')
-  return { jobs: json.jobs ?? [], sources: json.sources ?? [], errors: json.errors ?? [] }
+  return { jobs: json.jobs ?? [], sources: json.sources ?? [], errors: json.errors ?? [], queries: json.queries ?? [] }
 }
 
 // Adds only jobs we have never seen before, in any column.

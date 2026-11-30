@@ -7,6 +7,8 @@
 //   Arbeitnow (remote + Europe tech jobs)                         -> no key
 // The keys stay on the server and never reach the browser.
 
+import { bothLanguages } from '../src/lib/translate.js'
+
 const env = process.env
 
 // ---------- helpers ----------
@@ -322,21 +324,33 @@ async function searchArbeitnow({ keywords }) {
 
 // ---------- the endpoint ----------
 
+// perQuery: the source is asked once per language (English and French).
+// Arbeitnow has no real search, so it is fetched once and filtered with both languages.
 const SOURCES = [
-  { name: 'France Travail', ready: () => env.FT_CLIENT_ID && env.FT_CLIENT_SECRET, search: searchFranceTravail },
-  { name: 'Adzuna', ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna },
-  { name: 'Jooble', ready: () => env.JOOBLE_KEY, search: searchJooble },
-  { name: 'Career boards', ready: () => true, search: searchSmartRecruiters },
-  { name: 'Arbeitnow', ready: () => true, search: searchArbeitnow },
+  { name: 'France Travail', ready: () => env.FT_CLIENT_ID && env.FT_CLIENT_SECRET, search: searchFranceTravail, perQuery: true },
+  { name: 'Adzuna', ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna, perQuery: true },
+  { name: 'Jooble', ready: () => env.JOOBLE_KEY, search: searchJooble, perQuery: true },
+  { name: 'Career boards', ready: () => true, search: searchSmartRecruiters, perQuery: true },
+  { name: 'Arbeitnow', ready: () => true, search: searchArbeitnow, perQuery: false },
 ]
 
-// The same job often appears on several sites: keep only the first one.
+async function runSource(source, search, queries) {
+  if (!source.perQuery) return source.search({ ...search, keywords: queries.join(' ') })
+  const lists = await Promise.allSettled(queries.map((q) => source.search({ ...search, keywords: q })))
+  const ok = lists.filter((l) => l.status === 'fulfilled')
+  if (!ok.length) throw lists[0].reason
+  return ok.flatMap((l) => l.value)
+}
+
+// The same job often appears twice (two sites, or found in both languages): keep only the first one.
 function removeDuplicates(jobs) {
-  const seen = new Set()
+  const seenIds = new Set()
+  const seenNames = new Set()
   return jobs.filter((j) => {
-    const key = `${j.title} ${j.company}`.toLowerCase().replace(/[^a-z0-9]/g, '')
-    if (seen.has(key)) return false
-    seen.add(key)
+    const name = `${j.title} ${j.company}`.toLowerCase().replace(/[^a-z0-9]/g, '')
+    if (seenIds.has(j.externalId) || seenNames.has(name)) return false
+    seenIds.add(j.externalId)
+    seenNames.add(name)
     return true
   })
 }
@@ -359,8 +373,11 @@ export default async function handler(req, res) {
     distance: Math.min(100, Math.max(0, Number(req.query.distance ?? 30) || 0)),
   }
 
+  // Search in English and French, e.g. "web developer" + "développeur web".
+  const queries = bothLanguages(search.keywords)
+
   // Ask every source at the same time. One failing source does not stop the others.
-  const results = await Promise.allSettled(active.map((s) => s.search(search)))
+  const results = await Promise.allSettled(active.map((s) => runSource(s, search, queries)))
 
   const jobs = []
   const sources = []
@@ -377,5 +394,5 @@ export default async function handler(req, res) {
   if (!sources.length) return res.status(502).json({ error: errors.join(' · ') })
 
   res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=300')
-  return res.status(200).json({ jobs: removeDuplicates(jobs), sources, errors })
+  return res.status(200).json({ jobs: removeDuplicates(jobs), sources, errors, queries })
 }
