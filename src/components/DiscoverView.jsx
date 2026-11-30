@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import ScoreRing from './ScoreRing.jsx'
 import JobDetail from './JobDetail.jsx'
+import LivePanel from './LivePanel.jsx'
 import { tideScore, PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { timeAgo } from '../lib/dates.js'
@@ -12,7 +13,18 @@ const FILTERS = [
   { id: 'onsite', label: 'On-site' },
 ]
 
-export default function DiscoverView({ data, setData, cvSkills, moveJob, deleteJob, openLetter, onAdd }) {
+export default function DiscoverView({
+  data,
+  setData,
+  cvSkills,
+  moveJob,
+  deleteJob,
+  openLetter,
+  onAdd,
+  refreshLive,
+  syncing,
+  syncError,
+}) {
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -53,6 +65,8 @@ export default function DiscoverView({ data, setData, cvSkills, moveJob, deleteJ
         </button>
       </header>
 
+      <LivePanel data={data} setData={setData} refreshLive={refreshLive} syncing={syncing} syncError={syncError} />
+
       {showTune && (
         <section className="card tune">
           <p className="muted small">Move the sliders. The list re-sorts straight away.</p>
@@ -92,7 +106,7 @@ export default function DiscoverView({ data, setData, cvSkills, moveJob, deleteJ
 
       {ranked.length === 0 ? (
         <div className="empty card">
-          <p>No new jobs here. Add one you found on a job site.</p>
+          <p>No new jobs here. Press “Refresh” for live jobs, or add one you found yourself.</p>
           <button className="btn btn-coral" onClick={onAdd}>+ Add a job</button>
         </div>
       ) : (
@@ -111,6 +125,7 @@ export default function DiscoverView({ data, setData, cvSkills, moveJob, deleteJ
                       {job.company} · {job.location} · {timeAgo(job.postedAt)}
                     </div>
                     <div className="tags">
+                      {job.source && <span className="tag tag-live">● Live</span>}
                       <span className="tag">{REMOTE_LABEL[job.remote]}</span>
                       <span className="tag">{job.contract}</span>
                       <span className="tag">{formatSalary(job.salaryMin, job.salaryMax)}</span>

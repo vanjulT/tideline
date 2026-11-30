@@ -16,6 +16,7 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
             {job.company} · {job.location} · {REMOTE_LABEL[job.remote]} · {job.contract}
           </p>
           <p className="salary">{formatSalary(job.salaryMin, job.salaryMax)}</p>
+          {job.source && <p className="muted tiny">Live offer via {job.source}</p>}
         </div>
       </div>
 

@@ -6,6 +6,7 @@ Tideline is a personal job-search companion that runs fully in your browser. It 
 
 ## Features
 
+- **Live jobs**: real job offers from the official France Travail API, searched by keywords, city and distance. They refresh on their own every 30 minutes, with no duplicates.
 - **Discover**: new jobs sorted by a *tide score* (0–100). Use the sliders in "What matters to me" to change what counts most: skills match, salary, remote work, how recent the post is.
 - **Skills match**: paste your CV once. Each job shows which skills you have (teal) and which you are missing (coral).
 - **Pipeline board**: drag cards between Saved → Applied → Interview → Offer → Closed. Add notes to each card.
@@ -19,6 +20,7 @@ Tideline is a personal job-search companion that runs fully in your browser. It 
 - React 19 + Vite
 - Plain CSS (no UI library)
 - `localStorage` for saving data
+- A Vercel serverless function (`api/jobs.js`) that calls the France Travail API, so the API keys stay secret
 - Hand-made SVG chart and score rings
 
 ## Run it
@@ -29,6 +31,14 @@ npm run dev
 ```
 
 Then open the link Vite shows (usually http://localhost:5173).
+
+Live jobs need the serverless function, so they only work on Vercel, or locally with `npx vercel dev`.
+
+## Live jobs setup
+
+1. Create a free account on [francetravail.io](https://francetravail.io), create an application and subscribe it to the **Offres d'emploi** API.
+2. In Vercel → your project → Settings → Environment Variables, add `FT_CLIENT_ID` and `FT_CLIENT_SECRET` from that application.
+3. Redeploy.
 
 ## Project structure
 
@@ -41,11 +51,12 @@ src/
   lib/scoring.js       the tide score
   lib/dates.js         date helpers
   lib/storage.js       save / load / backup
+  lib/liveJobs.js      live search settings + merging new jobs
+api/jobs.js            serverless function for France Travail
   data/sampleData.js   made-up sample jobs to try the app
 ```
 
 ## Ideas for later
 
-- Import jobs from the France Travail API
 - AI cover letters with a local Ollama model
 - Calendar export (.ics) for interviews

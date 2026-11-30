@@ -13,16 +13,57 @@ import { makeSampleData } from './data/sampleData.js'
 import { extractSkills } from './lib/skills.js'
 import { addDays, daysUntil } from './lib/dates.js'
 import { STAGES } from './lib/stages.js'
+import { DEFAULT_SEARCH, REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs } from './lib/liveJobs.js'
+
+// Older saved data may not have the live search settings yet.
+function startData() {
+  const saved = loadData() ?? makeSampleData()
+  return { search: { ...DEFAULT_SEARCH }, lastSync: null, ...saved }
+}
 
 export default function App() {
-  const [data, setData] = useState(() => loadData() ?? makeSampleData())
+  const [data, setData] = useState(startData)
   const [view, setView] = useState('discover')
   const [letterJobId, setLetterJobId] = useState(null)
   const [showAdd, setShowAdd] = useState(false)
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
+  const [syncing, setSyncing] = useState(false)
+  const [syncError, setSyncError] = useState(null)
+  const dataRef = useRef(data)
+  dataRef.current = data
 
   useEffect(() => saveData(data), [data])
+
+  // Get new jobs from France Travail and add the ones we have not seen yet.
+  async function refreshLive(silent) {
+    setSyncing(true)
+    setSyncError(null)
+    try {
+      const live = await fetchLiveJobs(dataRef.current.search)
+      const { added } = mergeLiveJobs(dataRef.current.jobs, live)
+      setData((d) => ({ ...d, jobs: mergeLiveJobs(d.jobs, live).jobs, lastSync: new Date().toISOString() }))
+      if (!silent || added > 0) {
+        showToast(added ? `${added} new live ${added === 1 ? 'job' : 'jobs'} added` : 'No new jobs right now')
+      }
+    } catch (err) {
+      setSyncError(err.message)
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const refreshRef = useRef(refreshLive)
+  refreshRef.current = refreshLive
+
+  // Auto-refresh: once when the app opens (if the last update is old), then every 30 minutes.
+  useEffect(() => {
+    if (!data.search.auto) return
+    const last = dataRef.current.lastSync ? new Date(dataRef.current.lastSync).getTime() : 0
+    if (Date.now() - last > REFRESH_MINUTES * 60000) refreshRef.current(true)
+    const timer = setInterval(() => refreshRef.current(true), REFRESH_MINUTES * 60000)
+    return () => clearInterval(timer)
+  }, [data.search.auto])
 
   const cvSkills = useMemo(() => extractSkills(data.profile.cvText), [data.profile.cvText])
 
@@ -92,7 +133,7 @@ export default function App() {
     setView('letters')
   }
 
-  const shared = { data, setData, cvSkills, updateJob, moveJob, deleteJob, openLetter }
+  const shared = { data, setData, cvSkills, updateJob, moveJob, deleteJob, openLetter, refreshLive, syncing, syncError }
 
   return (
     <div className="app">
@@ -105,7 +146,7 @@ export default function App() {
         {view === 'letters' && (
           <LettersView {...shared} jobId={letterJobId} setJobId={setLetterJobId} />
         )}
-        {view === 'profile' && <ProfileView {...shared} resetSample={() => setData(makeSampleData())} />}
+        {view === 'profile' && <ProfileView {...shared} resetSample={() => setData((d) => ({ ...makeSampleData(), search: d.search, lastSync: null }))} />}
       </main>
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
       {toast && <Toast message={toast.message} canUndo={!!toast.undoData} onUndo={undo} />}
