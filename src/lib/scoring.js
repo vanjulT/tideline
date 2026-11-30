@@ -37,7 +37,10 @@ export function tideScore(job, cvSkills, priorities) {
     total += parts[key] * w
     weights += w
   }
-  const score = weights ? Math.round((total / weights) * 100) : 0
+  // Skills come first: a job that doesn't use your skills can't climb to the top just
+  // because it is remote or well paid. How strong this is follows your "Skills match" slider.
+  const relevance = 1 - (Number(priorities.match ?? 0) / 10) * 0.6 * (1 - parts.match)
+  const score = weights ? Math.round((total / weights) * relevance * 100) : 0
   return { score, parts }
 }
 

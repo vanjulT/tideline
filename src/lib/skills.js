@@ -55,6 +55,7 @@ export function matchJob(cvSkills, job) {
   const matched = jobSkills.filter((s) => cvSet.has(s))
   const missing = jobSkills.filter((s) => !cvSet.has(s))
   // No tech skills found in the ad: probably not a tech job, so it scores low.
-  const ratio = jobSkills.length ? matched.length / jobSkills.length : 0.1
+  // Ads that name only 1 or 2 skills can't reach 100%: we count at least 3, so "1 of 1" scores like "1 of 3".
+  const ratio = jobSkills.length ? matched.length / Math.max(jobSkills.length, 3) : 0.1
   return { jobSkills, matched, missing, ratio }
 }

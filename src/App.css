@@ -43,6 +43,7 @@
 
   --display: 'DIN Alternate', 'Avenir Next Condensed', 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --mono: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  --serif: Georgia, 'Times New Roman', serif;
   --pad: clamp(18px, 4vw, 56px);
 
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -102,8 +103,9 @@ svg { width: 18px; height: 18px; flex: none; }
 .tiny { font-size: 0.78rem; }
 
 /* Headings */
-h1 { font: 750 clamp(2.4rem, 5vw, 3.6rem)/0.95 var(--display); letter-spacing: -0.045em; }
-h1.display { font-size: clamp(3.6rem, 9vw, 7.2rem); letter-spacing: -0.065em; line-height: 0.88; }
+/* Big page titles: Georgia, normal weight, letters pulled tight (the roleboard look). */
+h1 { font: 500 clamp(2.4rem, 4.35vw, 3.7rem)/1 var(--serif); letter-spacing: -0.056em; }
+h1.display { margin-left: -0.035em; font-size: clamp(3.9rem, 8.5vw, 7.05rem); line-height: 0.87; letter-spacing: -0.078em; }
 h2 { font: 720 1.4rem/1.1 var(--display); letter-spacing: -0.02em; }
 h3 {
   position: relative;
@@ -234,7 +236,7 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .strip-stat:last-child { border-right: 0; }
 .strip-stat b { display: block; font-size: 0.9rem; }
 .strip-stat small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
-.strip-stat strong { font: 750 2.4rem/1 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.strip-stat strong { font: 720 2.15rem/0.92 var(--display); font-variant-numeric: tabular-nums; }
 .strip-stat strong.signal { color: var(--signal); }
 
 /* Live panel */
@@ -333,7 +335,7 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .stat-cards .card { display: flex; flex-direction: column; justify-content: center; min-height: 92px; padding: 12px 16px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; }
 .stat-cards .card:first-child { padding-left: 0; }
 .stat-cards .card:last-child { border-right: 0; }
-.stat-value { font: 750 2.6rem/1 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.stat-value { font: 720 2.4rem/0.95 var(--display); font-variant-numeric: tabular-nums; }
 .stat-label { margin-top: 6px; font-weight: 650; color: var(--muted); }
 .stats-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
 .stats-grid > .wide { grid-column: 1 / -1; }
@@ -419,6 +421,8 @@ svg.week-chart { height: auto; }
   .add-btn span, .add-btn { font-size: 0; gap: 0; padding: 8px 10px; }
   .add-btn svg { width: 18px; height: 18px; }
   .view { padding-top: 24px; }
+  h1 { font-size: 2.4rem; }
+  h1.display { font-size: clamp(3.4rem, 15vw, 4.75rem); }
   .hero, .discover, .stats-grid, .profile-grid, .live-form, .form-grid, .salary-grid, .account-grid { grid-template-columns: 1fr; }
   .stats-strip, .stat-cards { grid-template-columns: repeat(2, 1fr); }
   .strip-stat:nth-child(2n), .stat-cards .card:nth-child(2n) { border-right: 0; }
