@@ -175,6 +175,23 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .toggle { display: flex; align-items: center; gap: 8px; color: var(--mist); cursor: pointer; }
 .toggle input { accent-color: var(--sonar); }
 
+/* CV upload */
+.dropzone {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  border: 1.5px dashed var(--line); border-radius: var(--radius-m); padding: 22px; margin-bottom: 10px;
+  background: var(--abyss) var(--contours); background-size: 420px 210px;
+}
+.dropzone b { font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 0.95rem; }
+.dropzone.over { border-color: var(--buoy); background-color: rgba(255, 176, 32, 0.06); }
+.cv-message { margin: 0 0 18px; }
+.cv-message.ok { color: var(--good); }
+.cv-message.bad { color: var(--low); }
+.cv-match { border-color: rgba(255, 176, 32, 0.45); }
+.cv-match p { margin-bottom: 16px; }
+.cv-match b { color: var(--buoy); }
+.link-btn { background: none; border: 0; padding: 0; margin-top: 10px; color: var(--buoy); text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:disabled { opacity: 0.5; }
+
 /* Board */
 .board { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 8px; }
 .column { background: rgba(13, 36, 64, 0.6); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 12px; min-height: 380px; display: flex; flex-direction: column; gap: 10px; }

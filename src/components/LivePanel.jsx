@@ -1,4 +1,5 @@
 import { CITIES, DISTANCES } from '../lib/liveJobs.js'
+import { suggestSearch } from '../lib/cvSearch.js'
 
 function minutesAgo(date) {
   if (!date) return 'never'
@@ -9,7 +10,7 @@ function minutesAgo(date) {
   return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} days ago`
 }
 
-export default function LivePanel({ data, setData, refreshLive, syncing, syncError }) {
+export default function LivePanel({ data, setData, cvSkills, refreshLive, syncing, syncError, findJobsForCv }) {
   const search = data.search
 
   function setSearch(key, value) {
@@ -60,6 +61,17 @@ export default function LivePanel({ data, setData, refreshLive, syncing, syncErr
           {syncing ? 'Searching…' : '↻ Refresh'}
         </button>
       </form>
+
+      {data.profile.cvText.trim() && (
+        <button
+          type="button"
+          className="link-btn small"
+          disabled={syncing}
+          onClick={() => findJobsForCv(suggestSearch(data.profile.cvText, cvSkills))}
+        >
+          Search with my CV: {suggestSearch(data.profile.cvText, cvSkills)}
+        </button>
+      )}
 
       <p className="muted tiny live-lang">
         Searches in English and French

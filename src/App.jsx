@@ -36,11 +36,11 @@ export default function App() {
   useEffect(() => saveData(data), [data])
 
   // Get new jobs from France Travail and add the ones we have not seen yet.
-  async function refreshLive(silent) {
+  async function refreshLive(silent, searchOverride) {
     setSyncing(true)
     setSyncError(null)
     try {
-      const { jobs: live, sources, errors, queries } = await fetchLiveJobs(dataRef.current.search)
+      const { jobs: live, sources, errors, queries } = await fetchLiveJobs(searchOverride ?? dataRef.current.search)
       const { added } = mergeLiveJobs(dataRef.current.jobs, live)
       setData((d) => ({
         ...d,
@@ -135,12 +135,32 @@ export default function App() {
     showToast('Job deleted', before)
   }
 
+  // Uses the job type found in the CV as the live search, then shows the results.
+  function findJobsForCv(keywords) {
+    const search = { ...dataRef.current.search, keywords }
+    setData((d) => ({ ...d, search }))
+    setView('discover')
+    refreshLive(false, search)
+  }
+
   function openLetter(jobId) {
     setLetterJobId(jobId)
     setView('letters')
   }
 
-  const shared = { data, setData, cvSkills, updateJob, moveJob, deleteJob, openLetter, refreshLive, syncing, syncError }
+  const shared = {
+    data,
+    setData,
+    cvSkills,
+    updateJob,
+    moveJob,
+    deleteJob,
+    openLetter,
+    refreshLive,
+    syncing,
+    syncError,
+    findJobsForCv,
+  }
 
   return (
     <div className="app">

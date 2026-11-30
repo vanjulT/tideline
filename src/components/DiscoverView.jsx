@@ -25,6 +25,7 @@ export default function DiscoverView({
   refreshLive,
   syncing,
   syncError,
+  findJobsForCv,
 }) {
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -71,7 +72,15 @@ export default function DiscoverView({
         </button>
       </header>
 
-      <LivePanel data={data} setData={setData} refreshLive={refreshLive} syncing={syncing} syncError={syncError} />
+      <LivePanel
+        data={data}
+        setData={setData}
+        cvSkills={cvSkills}
+        refreshLive={refreshLive}
+        syncing={syncing}
+        syncError={syncError}
+        findJobsForCv={findJobsForCv}
+      />
 
       {showTune && (
         <section className="card tune">
