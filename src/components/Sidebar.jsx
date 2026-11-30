@@ -7,7 +7,7 @@ const NAV = [
   { id: 'profile', label: 'My profile', icon: '☺' },
 ]
 
-export default function Sidebar({ view, setView, dueCount, onAdd }) {
+export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleTheme }) {
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -38,6 +38,11 @@ export default function Sidebar({ view, setView, dueCount, onAdd }) {
           </button>
         ))}
       </nav>
+
+      <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
+        <span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span>
+        {theme === 'light' ? 'Dark mode' : 'Light mode'}
+      </button>
 
       <p className="sidebar-foot">Everything stays in this browser. Nothing is sent anywhere.</p>
     </aside>

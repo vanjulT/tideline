@@ -13,6 +13,7 @@ import { makeSampleData } from './data/sampleData.js'
 import { extractSkills } from './lib/skills.js'
 import { addDays, daysUntil } from './lib/dates.js'
 import { STAGES } from './lib/stages.js'
+import { applyTheme, startTheme } from './lib/theme.js'
 import { DEFAULT_SEARCH, REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs } from './lib/liveJobs.js'
 
 // Older saved data may not have the live search settings yet.
@@ -26,6 +27,9 @@ export default function App() {
   const [view, setView] = useState('discover')
   const [letterJobId, setLetterJobId] = useState(null)
   const [showAdd, setShowAdd] = useState(false)
+  const [theme, setTheme] = useState(startTheme)
+
+  useEffect(() => applyTheme(theme), [theme])
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
   const [syncing, setSyncing] = useState(false)
@@ -164,7 +168,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar view={view} setView={setView} dueCount={dueCount} onAdd={() => setShowAdd(true)} />
+      <Sidebar
+        view={view}
+        setView={setView}
+        dueCount={dueCount}
+        onAdd={() => setShowAdd(true)}
+        theme={theme}
+        toggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+      />
       <main className="main">
         {view === 'discover' && <DiscoverView {...shared} onAdd={() => setShowAdd(true)} />}
         {view === 'board' && <BoardView {...shared} />}
