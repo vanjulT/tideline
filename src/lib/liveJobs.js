@@ -1,4 +1,5 @@
 import { newId } from './storage.js'
+import { isNearCity } from './places.js'
 
 // City codes (INSEE) used by the France Travail API.
 export const CITIES = [
@@ -52,6 +53,19 @@ export function feedOf(job) {
 // Old jobs were all in France
 export function countryOf(job) {
   return job.country ?? 'fr'
+}
+
+// Is this job in a country that is on, and in the city chosen for that country?
+// Live jobs remember the cities they were found for ("areas"). A job also shows when its
+// location text is in the chosen city. Jobs you added yourself always show.
+export function inChosenPlace(job, search) {
+  const country = countryOf(job)
+  if (!search.countries.includes(country)) return false
+  if (!feedOf(job)) return true
+  const city = cityOf(search, country)
+  if (!city) return true
+  const areas = job.areas ?? (job.area !== undefined ? [job.area] : [])
+  return areas.includes(city) || isNearCity(job.location, city, country)
 }
 
 export const DEFAULT_SEARCH = {
@@ -147,12 +161,21 @@ export async function fetchLiveJobs(search) {
 }
 
 // Adds only jobs we have never seen before, in any column.
+// A job found again for another city remembers that city too.
 export function mergeLiveJobs(existingJobs, liveJobs) {
   const known = new Set(existingJobs.map((j) => j.externalId).filter(Boolean))
+  const foundFor = new Map(liveJobs.map((j) => [j.externalId, j.area]))
+  const updated = existingJobs.map((j) => {
+    const area = foundFor.get(j.externalId)
+    if (area === undefined) return j
+    const areas = j.areas ?? (j.area !== undefined ? [j.area] : [])
+    return areas.includes(area) ? j : { ...j, areas: [...areas, area] }
+  })
   const fresh = liveJobs
     .filter((j) => !known.has(j.externalId))
-    .map((j) => ({
+    .map(({ area, ...j }) => ({
       ...j,
+      areas: area === undefined ? [] : [area],
       id: newId(),
       stage: 'inbox',
       appliedAt: null,
@@ -160,5 +183,5 @@ export function mergeLiveJobs(existingJobs, liveJobs) {
       notes: '',
       history: [],
     }))
-  return { jobs: [...fresh, ...existingJobs], added: fresh.length }
+  return { jobs: [...fresh, ...updated], added: fresh.length }
 }

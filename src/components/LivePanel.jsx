@@ -1,4 +1,4 @@
-import { CITIES, COUNTRIES, DISTANCES, FEEDS, MAX_COUNTRIES, countryOf, feedOf } from '../lib/liveJobs.js'
+import { CITIES, COUNTRIES, DISTANCES, FEEDS, MAX_COUNTRIES, feedOf, inChosenPlace } from '../lib/liveJobs.js'
 import { suggestSearch } from '../lib/cvSearch.js'
 import { useT } from '../lib/i18n.js'
 
@@ -22,7 +22,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
   const feeds = FEEDS.filter((f) => f.countries.some((c) => active.includes(c))).filter(
     (f) => f.id !== 'ft' || data.liveSources?.includes('France Travail') || data.jobs.some((j) => feedOf(j) === 'ft'),
   )
-  const newJobs = data.jobs.filter((j) => j.stage === 'inbox' && active.includes(countryOf(j)))
+  const newJobs = data.jobs.filter((j) => j.stage === 'inbox' && inChosenPlace(j, search))
   const countFor = (id) => newJobs.filter((j) => feedOf(j) === id).length
   const allOff = feeds.every((f) => feedsOff.includes(f.id))
   const full = active.length >= MAX_COUNTRIES
@@ -41,8 +41,11 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
     if (!on) refreshLive(false, { ...next, countries: [code] })
   }
 
+  // A new city searches that country again straight away
   function setCity(code, city) {
-    setSearch('cities', { ...search.cities, [code]: city })
+    const next = code === 'fr' ? { ...search, commune: city } : { ...search, cities: { ...search.cities, [code]: city } }
+    setData((d) => ({ ...d, search: next }))
+    if (search.keywords.trim()) refreshLive(false, { ...next, countries: [code] })
   }
 
   function toggleFeed(id) {
@@ -124,7 +127,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
             <label key={code} className="city-pick">
               <span className="muted small">{t(info.name)}</span>
               {code === 'fr' ? (
-                <select className="input" value={search.commune} onChange={(e) => setSearch('commune', e.target.value)}>
+                <select className="input" value={search.commune} disabled={syncing} onChange={(e) => setCity('fr', e.target.value)}>
                   {CITIES.map((c) => (
                     <option key={c.code} value={c.code}>{c.name}</option>
                   ))}
@@ -133,6 +136,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
                 <select
                   className="input"
                   value={search.cities?.[code] ?? info.defaultCity}
+                  disabled={syncing}
                   onChange={(e) => setCity(code, e.target.value)}
                 >
                   <option value="">{t('Whole country')}</option>

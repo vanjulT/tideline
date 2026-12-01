@@ -10,6 +10,7 @@
 // Nine countries (see COUNTRY_INFO below). France ("fr") is the default. Not every source has every country.
 
 import { bothLanguages, toEnglish } from '../../src/lib/translate.js'
+import { isNearCity } from '../../src/lib/places.js'
 
 const env = process.env
 
@@ -254,7 +255,15 @@ async function searchJooble({ keywords, city, country }) {
   })
   if (!res.ok) throw new Error(`answered ${res.status}`)
   const json = await res.json()
-  return (json.jobs ?? []).map((o) => normalizeJooble(o, country))
+  // Jooble sometimes adds jobs from other cities: drop those that name another place.
+  // Jobs that only say the country ("India") stay.
+  const countryName = COUNTRY_INFO[country].name.toLowerCase()
+  return (json.jobs ?? [])
+    .filter((o) => {
+      const place = String(o.location ?? '').trim().toLowerCase()
+      return !city || !place || place === countryName || isNearCity(place, city, country)
+    })
+    .map((o) => normalizeJooble(o, country))
 }
 
 // ---------- SmartRecruiters (no key) ----------
@@ -314,7 +323,7 @@ export function normalizeSmartRecruiters(board, o) {
   }
 }
 
-async function searchSmartRecruiters({ keywords, country }) {
+async function searchSmartRecruiters({ keywords, country, city }) {
   const matches = keywordFilter(keywords)
   const boards = BOARDS_BY_COUNTRY[country]
   const lists = await Promise.allSettled(
@@ -327,6 +336,8 @@ async function searchSmartRecruiters({ keywords, country }) {
       const json = await res.json()
       return (json.content ?? [])
         .filter((o) => String(o.location?.country ?? '').toLowerCase() === country)
+        // The boards can't search by city, so we keep only the jobs in (or near) the chosen city
+        .filter((o) => o.location?.remote || isNearCity(`${o.location?.city ?? ''} ${o.location?.region ?? ''}`, city, country))
         .filter((o) => matches(`${o.name} ${o.function?.label ?? ''}`))
         .map((o) => normalizeSmartRecruiters(board, o))
     }),
@@ -474,7 +485,8 @@ export async function searchAll(input) {
   const errors = []
   results.forEach((r, i) => {
     if (r.status === 'fulfilled') {
-      jobs.push(...r.value.map((job) => forCountry(job, country)))
+      // area: the city this job was found for, so the app can show only the jobs of the city you chose
+      jobs.push(...r.value.map((job) => ({ ...forCountry(job, country), area: search.city })))
       sources.push(active[i].name)
     } else {
       errors.push(`${active[i].name}: ${r.reason?.message ?? 'failed'}`)

@@ -7,7 +7,7 @@ import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
 import { useT, plural } from '../lib/i18n.js'
 import { daysUntil } from '../lib/dates.js'
-import { COUNTRIES, countryOf, feedOf } from '../lib/liveJobs.js'
+import { COUNTRIES, countryOf, feedOf, inChosenPlace } from '../lib/liveJobs.js'
 import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 
@@ -62,15 +62,15 @@ export default function DiscoverView({
   const [selectedId, setSelectedId] = useState(null)
   const [showTune, setShowTune] = useState(false)
 
-  // New jobs of the countries that are on, without the feeds you turned off (jobs you added yourself always show)
+  // New jobs of the countries and cities you chose, without the feeds you turned off (jobs you added yourself always show)
   const countries = data.search.countries
   const feedsOff = data.search.feedsOff ?? []
   const inbox = useMemo(
     () =>
       data.jobs.filter(
-        (j) => j.stage === 'inbox' && countries.includes(countryOf(j)) && !(feedOf(j) && feedsOff.includes(feedOf(j))),
+        (j) => j.stage === 'inbox' && inChosenPlace(j, data.search) && !(feedOf(j) && feedsOff.includes(feedOf(j))),
       ),
-    [data.jobs, countries, feedsOff],
+    [data.jobs, data.search, feedsOff],
   )
   const filters = data.filters ?? DEFAULT_FILTERS
   const [showRefine, setShowRefine] = useState(false)
