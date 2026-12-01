@@ -10,6 +10,7 @@ export const FR = {
   'My profile': 'Mon profil',
   Account: 'Compte',
   'one wave at a time': 'une vague à la fois',
+  'Designed & built by': 'Conçu et développé par',
   'Add a job': 'Ajouter une offre',
   Language: 'Langue',
   'Switch to dark mode': 'Passer en mode sombre',

@@ -119,6 +119,11 @@ h3::before { position: absolute; inset: 1px auto 1px 0; width: 3px; background: 
 /* Layout */
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .main { flex: 1; min-width: 0; }
+
+/* Signature at the bottom of every page */
+.site-footer { padding: 28px 24px 36px; border-top: 1px solid var(--line); text-align: center; color: var(--dim); font-size: 0.85rem; }
+.site-footer a { color: var(--ink); font: 500 1.05rem var(--serif); letter-spacing: -0.02em; text-decoration: none; border-bottom: 1px solid var(--line); transition: border-color 0.15s; }
+.site-footer a:hover { border-bottom-color: var(--ink); }
 .view { max-width: 1440px; margin: 0 auto; padding: 36px var(--pad) 72px; }
 .view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 28px; }
 .view-head p { margin-top: 12px; color: var(--muted); font-size: 1.05rem; }
