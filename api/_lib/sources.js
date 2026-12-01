@@ -150,6 +150,14 @@ export function normalizeFranceTravail(o) {
     description: o.description ?? '',
     url: o.origineOffre?.urlOrigine || `https://candidat.francetravail.fr/offres/recherche/detail/${o.id}`,
     postedAt: o.dateCreation ?? new Date().toISOString(),
+    // France Travail often gives the recruiter's contact: shown in the job details
+    contact: {
+      name: o.contact?.nom ?? '',
+      email: o.contact?.courriel ?? '',
+      phone: o.contact?.telephone ?? '',
+      applyUrl: o.contact?.urlPostulation ?? '',
+    },
+    companyUrl: o.entreprise?.url ?? '',
   }
 }
 

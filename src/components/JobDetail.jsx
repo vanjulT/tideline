@@ -1,4 +1,5 @@
 import ScoreRing from './ScoreRing.jsx'
+import CompanyContact from './CompanyContact.jsx'
 import { PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { useT } from '../lib/i18n.js'
@@ -40,6 +41,8 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
           </a>
         )}
       </div>
+
+      <CompanyContact job={job} />
 
       <section>
         <h3>{t('Skills match')}</h3>

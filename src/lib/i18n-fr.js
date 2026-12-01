@@ -11,6 +11,18 @@ export const FR = {
   Account: 'Compte',
   'one wave at a time': 'une vague à la fois',
   'By Vanjul': 'Par Vanjul',
+  'Find the company': 'Trouver l’entreprise',
+  'Company on LinkedIn': 'L’entreprise sur LinkedIn',
+  'Its recruiters on LinkedIn': 'Ses recruteurs sur LinkedIn',
+  'Company website': 'Site de l’entreprise',
+  'Careers page': 'Page recrutement',
+  'On the map': 'Sur la carte',
+  'Application: {title}': 'Candidature : {title}',
+  'Apply on the company’s page': 'Postuler sur la page de l’entreprise',
+  'This job site does not give the recruiter’s email. Open the ad, or find the recruiter on LinkedIn and send a short message.':
+    'Ce site d’emploi ne donne pas l’e-mail du recruteur. Ouvrez l’annonce, ou trouvez le recruteur sur LinkedIn et envoyez-lui un court message.',
+  'The ad does not name the company. Open the ad to see who is hiring.':
+    'L’annonce ne nomme pas l’entreprise. Ouvrez-la pour voir qui recrute.',
   'Add a job': 'Ajouter une offre',
   Language: 'Langue',
   'Switch to dark mode': 'Passer en mode sombre',

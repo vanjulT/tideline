@@ -300,6 +300,10 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .detail-head { display: flex; align-items: center; gap: 18px; }
 .detail-head h2 { margin-bottom: 6px; }
 .salary { margin-top: 8px; font: 720 1.05rem var(--display); color: var(--good); }
+.company-links { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.company-links a { text-decoration: none; }
+.contact-card { display: grid; gap: 4px; margin-bottom: 10px; padding: 10px 12px; border-left: 3px solid var(--signal); background: var(--inset); font-size: 0.92rem; }
+.contact-card a { color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .description { max-width: 68ch; white-space: pre-wrap; line-height: 1.65; color: var(--muted); }
 .skill-chips { display: flex; flex-wrap: wrap; gap: 6px; }
