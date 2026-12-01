@@ -104,33 +104,55 @@ export function keywordFilter(keywords = '') {
 // Offers search: 'api_offresdemploiv2 o2dsoffre'. La Bonne Boîte: 'api_labonneboitev2 search office'.
 const ftTokens = new Map()
 
-export async function getFranceTravailToken(scope = 'api_offresdemploiv2 o2dsoffre') {
-  const saved = ftTokens.get(scope)
-  if (saved && Date.now() < saved.expiresAt) return saved.token
-  const res = await fetch('https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%2Fpartenaire', {
+// France Travail has moved its login page; we try the new address first, then the old one.
+const FT_LOGIN_URLS = [
+  'https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%2Fpartenaire',
+  'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire',
+]
+
+async function askToken(url, scope) {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'client_credentials',
-      client_id: env.FT_CLIENT_ID,
-      client_secret: env.FT_CLIENT_SECRET,
+      client_id: (env.FT_CLIENT_ID ?? '').trim(),
+      client_secret: (env.FT_CLIENT_SECRET ?? '').trim(),
       scope,
     }),
+    signal: AbortSignal.timeout(8000),
   })
-  if (!res.ok) {
-    const body = await res.text().catch(() => '')
-    // 400 / invalid_scope: this API isn't added to the app on francetravail.io (yet), e.g. the
-    // job offers API while France Travail approves it. Skip it quietly instead of showing an error.
-    if (res.status === 400 || /invalid_scope/i.test(body)) {
-      const err = new Error('this API is not enabled for the app yet')
-      err.quiet = true
-      throw err
+  const text = await res.text().catch(() => '')
+  let json = {}
+  try {
+    json = JSON.parse(text)
+  } catch {}
+  return { ok: res.ok, status: res.status, json }
+}
+
+// scopes: one or more permission sets to try, best first
+export async function getFranceTravailToken(scopes = ['api_offresdemploiv2 o2dsoffre']) {
+  const list = Array.isArray(scopes) ? scopes : [scopes]
+  const saved = ftTokens.get(list[0])
+  if (saved && Date.now() < saved.expiresAt) return saved.token
+  let last = null
+  for (const url of FT_LOGIN_URLS) {
+    for (const scope of list) {
+      const answer = await askToken(url, scope).catch((e) => ({ ok: false, status: 0, json: { error: e.message } }))
+      if (answer.ok && answer.json.access_token) {
+        const expiresAt = Date.now() + ((answer.json.expires_in ?? 1400) - 60) * 1000
+        ftTokens.set(list[0], { token: answer.json.access_token, expiresAt })
+        return answer.json.access_token
+      }
+      last = answer
     }
-    throw new Error(`login failed (${res.status}), check the keys`)
   }
-  const json = await res.json()
-  ftTokens.set(scope, { token: json.access_token, expiresAt: Date.now() + ((json.expires_in ?? 1400) - 60) * 1000 })
-  return json.access_token
+  // France Travail's own reason, e.g. "invalid_scope" or "invalid_client" (never the keys themselves)
+  const reason = [last?.json?.error, last?.json?.error_description].filter(Boolean).join(': ') || `HTTP ${last?.status}`
+  const err = new Error(`login refused (${reason})`)
+  // invalid_scope: the keys work, but this API isn't added to the app (yet): skip it quietly
+  err.quiet = last?.status === 400 && !/invalid_client/i.test(reason)
+  throw err
 }
 
 // "Annuel de 30000.0 Euros à 35000.0 Euros sur 12.0 mois" -> [30000, 35000]

@@ -6,7 +6,8 @@ import { handle } from './_lib/db.js'
 import { getFranceTravailToken } from './_lib/sources.js'
 import { toFrench } from '../src/lib/translate.js'
 
-const SCOPE = 'api_labonneboitev2 search office'
+// Permission sets to try, best first
+const SCOPES = ['api_labonneboitev2 search office', 'api_labonneboitev2']
 
 // The centre of each city Tideline offers in France (INSEE code -> latitude, longitude)
 const CITY_CENTRES = {
@@ -59,7 +60,7 @@ export default handle(async (req, res) => {
 
   let token
   try {
-    token = await getFranceTravailToken(SCOPE)
+    token = await getFranceTravailToken(SCOPES)
   } catch (err) {
     return res.status(200).json({ ready: false, companies: [], hits: 0, error: err.message })
   }
