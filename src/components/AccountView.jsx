@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useT, useLang } from '../lib/i18n.js'
-import { CITIES } from '../lib/liveJobs.js'
+import { placesLabel } from '../lib/liveJobs.js'
 
 export default function AccountView({ data, setData, cloud }) {
   const t = useT()
@@ -12,7 +12,7 @@ export default function AccountView({ data, setData, cloud }) {
   const [error, setError] = useState('')
 
   const alerts = data.alerts ?? { enabled: false, email: '' }
-  const city = CITIES.find((c) => c.code === data.search.commune)?.name ?? 'Nice'
+  const city = placesLabel(data.search, t)
 
   async function submit(e) {
     e.preventDefault()

@@ -2,14 +2,15 @@
 
 **Your job search, one wave at a time.** · **Votre recherche d’emploi, une vague à la fois.**
 
-Tideline is a full-stack job-search companion for France and India. It pulls live job offers from several job sites, ranks them against your CV, tracks every application, reminds you to follow up, drafts cover letters in French or English, shows real salary data, syncs between your devices and emails you the best new jobs every morning.
+Tideline is a full-stack job-search companion for France, India and seven more European countries. It pulls live job offers from several job sites, ranks them against your CV, tracks every application, reminds you to follow up, drafts cover letters in French or English, shows real salary data, syncs between your devices and emails you the best new jobs every morning.
 
 Live: https://tideline-silk.vercel.app
 
 ## Features
 
 - **Live jobs** from France Travail, Adzuna, Jooble, employer career boards (SmartRecruiters) and Arbeitnow, searched in **English and French at once** (“web developer” also finds “développeur web”), with no duplicates.
-- **France or India**: one switch moves the search to 12 Indian tech cities (Bengaluru, Hyderabad, Pune…), using Adzuna India, Jooble and the career boards of 13 employers hiring in India (Bosch, ServiceNow, Freshworks…). Indian salaries are shown in lakh (₹6–9 lakh/yr) and scored on an Indian scale.
+- **9 countries, up to 4 at once**: France, India, the UK, Germany, the Netherlands, Belgium, Switzerland, Spain and Italy, each with its own city (or the whole country). Uses Adzuna in each country, Jooble, employers' career boards checked per country (Bosch, Devoteam, Sixt, ServiceNow…) and Arbeitnow for Germany. Salaries show in each currency (k€, £, CHF, ₹ lakh) and are scored on each country's scale. Capped at 4 countries so the free API limits last.
+- **Filters**: contract (permanent, fixed-term, freelance, internship, apprenticeship), experience (junior, mid-level, senior, guessed from the title), minimum salary and how recent the ad is.
 - **Feed switches**: turn each job feed on or off. Its jobs are hidden straight away and it is skipped on the next refresh (and in the daily email).
 - **Find the company**: each job shows the recruiter's name, email and phone when the ad gives them (France Travail), plus one-click links to the company and its recruiters on LinkedIn, its careers page and the map.
 - **Upload your CV** (PDF, Word or text, read in the browser): Tideline finds your skills and job type, then **finds matching jobs**.

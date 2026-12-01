@@ -18,7 +18,7 @@ export const PRIORITY_LABELS = {
 const REMOTE_VALUE = { remote: 1, hybrid: 0.65, onsite: 0.2 }
 
 // What counts as a low and a good yearly salary for a junior to mid developer, per currency
-const SALARY_RANGE = { EUR: [22000, 55000], INR: [300000, 1800000] }
+const SALARY_RANGE = { EUR: [22000, 55000], GBP: [25000, 60000], CHF: [60000, 120000], INR: [300000, 1800000] }
 
 // Each part gives a number from 0 to 1.
 export function scoreParts(job, cvSkills) {

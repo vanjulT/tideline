@@ -7,7 +7,7 @@
 //   SmartRecruiters (public career boards of a few big employers) -> no key
 //   Arbeitnow (remote + Europe tech jobs)                         -> no key
 // The keys stay on the server and never reach the browser.
-// Two countries: France ("fr", the default) and India ("in"). Not every source has both.
+// Nine countries (see COUNTRY_INFO below). France ("fr") is the default. Not every source has every country.
 
 import { bothLanguages, toEnglish } from '../../src/lib/translate.js'
 
@@ -205,13 +205,16 @@ async function searchAdzuna({ keywords, city, distance, country }) {
     app_id: env.ADZUNA_APP_ID,
     app_key: env.ADZUNA_APP_KEY,
     what: keywords,
-    where: city,
-    distance: String(distance),
     results_per_page: '50',
     max_days_old: '31',
     sort_by: 'date',
     'content-type': 'application/json',
   })
+  // No city = the whole country
+  if (city) {
+    params.set('where', city)
+    params.set('distance', String(distance))
+  }
   const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`)
   if (!res.ok) throw new Error(`answered ${res.status}`)
   const json = await res.json()
@@ -222,7 +225,9 @@ async function searchAdzuna({ keywords, city, distance, country }) {
 
 export function normalizeJooble(o, country = 'fr') {
   const text = stripHtml(o.snippet)
-  const [salaryMin, salaryMax] = country === 'in' ? parseIndianSalary(o.salary) : parseLooseSalary(o.salary)
+  // Outside France, "£30,000" and "CHF 90'000" use a comma or an apostrophe between thousands
+  const salaryText = country === 'fr' ? o.salary : String(o.salary ?? '').replace(/(\d)[,'’](\d{3})/g, '$1$2')
+  const [salaryMin, salaryMax] = country === 'in' ? parseIndianSalary(o.salary) : parseLooseSalary(salaryText)
   const type = o.type ?? ''
   return {
     externalId: `jb-${o.id ?? o.link}`,
@@ -244,7 +249,7 @@ async function searchJooble({ keywords, city, country }) {
   const res = await fetch(`https://jooble.org/api/${env.JOOBLE_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keywords, location: `${city}, ${country === 'in' ? 'India' : 'France'}`, page: '1' }),
+    body: JSON.stringify({ keywords, location: [city, COUNTRY_INFO[country].name].filter(Boolean).join(', '), page: '1' }),
   })
   if (!res.ok) throw new Error(`answered ${res.status}`)
   const json = await res.json()
@@ -253,15 +258,23 @@ async function searchJooble({ keywords, city, country }) {
 
 // ---------- SmartRecruiters (no key) ----------
 // Public career boards of employers hiring in each country. Add more company ids here.
-// (Indian boards checked on 1 Dec 2026: each one had tech jobs in India.)
+// (Checked on 1 Dec 2026: each board listed had tech jobs in that country.)
 const BOARDS_BY_COUNTRY = {
   fr: ['AccorHotel', 'Believe', 'Devoteam', 'EgisGroup', 'Eurofins', 'GroupementMousquetaires', 'Talan', 'VeoliaEnvironnementSA'],
   in: ['BoschGroup', 'ServiceNow', 'Freshworks', 'Experian', 'NielsenIQ', 'Eurofins', 'EgisGroup', 'VeoliaEnvironnementSA', 'WesternDigital', 'Ubisoft2', 'Continental', 'Swiggy', 'AccorHotel'],
+  gb: ['BoschGroup', 'Eurofins', 'Experian', 'Talan', 'EgisGroup', 'VeoliaEnvironnementSA', 'ServiceNow', 'WesternDigital', 'Freshworks'],
+  de: ['BoschGroup', 'Devoteam', 'Sixt', 'Continental', 'Eurofins', 'WesternDigital', 'ServiceNow', 'Freshworks', 'VeoliaEnvironnementSA'],
+  nl: ['BoschGroup', 'Eurofins', 'Devoteam', 'ServiceNow'],
+  be: ['Devoteam', 'Eurofins', 'Talan', 'VeoliaEnvironnementSA', 'BoschGroup'],
+  ch: ['BoschGroup', 'Eurofins', 'Talan'],
+  es: ['Devoteam', 'Talan', 'Sixt', 'BoschGroup', 'Eurofins', 'Ubisoft2', 'NielsenIQ'],
+  it: ['Devoteam', 'BoschGroup', 'Eurofins'],
 }
 
 // The name shown for each board
 const SMART_BOARDS = {
   BoschGroup: 'Bosch',
+  Sixt: 'Sixt',
   ServiceNow: 'ServiceNow',
   Freshworks: 'Freshworks',
   Experian: 'Experian',
@@ -344,7 +357,7 @@ export function normalizeArbeitnow(o) {
   }
 }
 
-async function searchArbeitnow({ keywords }) {
+async function searchArbeitnow({ keywords, country }) {
   const matches = keywordFilter(keywords)
   const pages = await Promise.all(
     [1, 2].map(async (page) => {
@@ -357,7 +370,12 @@ async function searchArbeitnow({ keywords }) {
   )
   return pages
     .flat()
-    .filter((o) => o.remote || /france|paris|nice|lyon|marseille|toulouse|bordeaux|lille|nantes/i.test(o.location ?? ''))
+    // France: remote jobs and the few in France. Germany: its jobs on site (most of Arbeitnow).
+    .filter((o) =>
+      country === 'de'
+        ? !o.remote && !/france|paris|nice|lyon|marseille|toulouse|bordeaux|lille|nantes/i.test(o.location ?? '')
+        : o.remote || /france|paris|nice|lyon|marseille|toulouse|bordeaux|lille|nantes/i.test(o.location ?? ''),
+    )
     .filter((o) => matches(`${o.title} ${(o.tags ?? []).join(' ')}`))
     .map(normalizeArbeitnow)
 }
@@ -368,26 +386,41 @@ async function searchArbeitnow({ keywords }) {
 // Arbeitnow has no real search, so it is fetched once and filtered with both languages.
 // id: the start of each job's externalId, also used to turn a feed off (?skip=jb,an).
 // countries: where the source has jobs.
+// The countries Tideline can search, their name (for Jooble) and their currency
+export const COUNTRY_INFO = {
+  fr: { name: 'France', currency: 'EUR' },
+  in: { name: 'India', currency: 'INR' },
+  gb: { name: 'United Kingdom', currency: 'GBP' },
+  de: { name: 'Germany', currency: 'EUR' },
+  nl: { name: 'Netherlands', currency: 'EUR' },
+  be: { name: 'Belgium', currency: 'EUR' },
+  ch: { name: 'Switzerland', currency: 'CHF' },
+  es: { name: 'Spain', currency: 'EUR' },
+  it: { name: 'Italy', currency: 'EUR' },
+}
+const ALL = Object.keys(COUNTRY_INFO)
+
 const SOURCES = [
   { id: 'ft', name: 'France Travail', countries: ['fr'], ready: () => env.FT_CLIENT_ID && env.FT_CLIENT_SECRET, search: searchFranceTravail, perQuery: true },
-  { id: 'az', name: 'Adzuna', countries: ['fr', 'in'], ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna, perQuery: true },
-  { id: 'jb', name: 'Jooble', countries: ['fr', 'in'], ready: () => env.JOOBLE_KEY, search: searchJooble, perQuery: true },
-  { id: 'sr', name: 'Career boards', countries: ['fr', 'in'], ready: () => true, search: searchSmartRecruiters, perQuery: true },
-  { id: 'an', name: 'Arbeitnow', countries: ['fr'], ready: () => true, search: searchArbeitnow, perQuery: false },
+  { id: 'az', name: 'Adzuna', countries: ALL, ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna, perQuery: true },
+  { id: 'jb', name: 'Jooble', countries: ALL, ready: () => env.JOOBLE_KEY, search: searchJooble, perQuery: true },
+  { id: 'sr', name: 'Career boards', countries: ALL, ready: () => true, search: searchSmartRecruiters, perQuery: true },
+  { id: 'an', name: 'Arbeitnow', countries: ['fr', 'de'], ready: () => true, search: searchArbeitnow, perQuery: false },
 ]
 
-// French contract names, said the Indian way
-const INDIA_CONTRACTS = { CDI: 'Full-time', CDD: 'Contract', Stage: 'Internship', Alternance: 'Apprenticeship' }
+// French contract names, said in English for jobs outside France
+const ENGLISH_CONTRACTS = { CDI: 'Permanent', CDD: 'Contract', Stage: 'Internship', Alternance: 'Apprenticeship', Intérim: 'Temporary', Saisonnier: 'Seasonal' }
 
-// Adds the country and currency to every job, and fixes French words for jobs in India
+// Adds the country and currency to every job, and fixes French words for jobs outside France
 function forCountry(job, country) {
-  if (country !== 'in') return { ...job, country: 'fr', currency: 'EUR' }
+  const { name, currency } = COUNTRY_INFO[country]
+  if (country === 'fr') return { ...job, country, currency }
   return {
     ...job,
-    country: 'in',
-    currency: 'INR',
-    contract: INDIA_CONTRACTS[job.contract] ?? job.contract,
-    location: job.location === 'France' ? 'India' : job.location,
+    country,
+    currency,
+    contract: ENGLISH_CONTRACTS[job.contract] ?? job.contract,
+    location: job.location === 'France' ? name : job.location,
   }
 }
 
@@ -418,20 +451,21 @@ export function activeSources(country = 'fr') {
 }
 
 // Searches every active source of the country. One failing source does not stop the others.
-// France: in English and French. India: in English only (jobs there are written in English).
+// France: in English and French. Other countries: in English (tech jobs there are mostly
+// advertised in English, and Adzuna also matches local-language ads for common job words).
 // input.skip: feeds the user turned off, as ids ("jb,an") or as a list.
 export async function searchAll(input) {
-  const country = input.country === 'in' ? 'in' : 'fr'
+  const country = COUNTRY_INFO[input.country] ? input.country : 'fr'
   const skip = new Set(Array.isArray(input.skip) ? input.skip : String(input.skip ?? '').split(',').filter(Boolean))
   const active = activeSources(country).filter((s) => !skip.has(s.id))
   const search = {
     country,
     keywords: String(input.keywords ?? 'développeur').slice(0, 100),
     commune: /^\d[\dAB]\d{3}$/.test(String(input.commune)) ? String(input.commune) : '06088',
-    city: String(input.city ?? (country === 'in' ? 'Bengaluru' : 'Nice')).slice(0, 60),
+    city: String(input.city ?? (country === 'fr' ? 'Nice' : '')).slice(0, 60),
     distance: Math.min(100, Math.max(0, Number(input.distance ?? 30) || 0)),
   }
-  const queries = country === 'in' ? [toEnglish(search.keywords)] : bothLanguages(search.keywords)
+  const queries = country === 'fr' ? bothLanguages(search.keywords) : [toEnglish(search.keywords)]
   const results = await Promise.allSettled(active.map((s) => runSource(s, search, queries)))
 
   const jobs = []

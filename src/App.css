@@ -251,6 +251,24 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .live-dot.pulse { animation: ping 1.1s ease-out infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 60%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 .live-form { display: grid; grid-template-columns: 1fr 230px 110px auto; gap: 8px; }
+.live-form-multi { grid-template-columns: 1fr 110px auto; }
+.live-note { margin: -4px 0 10px; }
+.live-cities { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; }
+.city-pick { display: flex; align-items: center; gap: 8px; }
+.city-pick .input { width: auto; min-width: 150px; padding-top: 6px; padding-bottom: 6px; }
+.country-tag { color: var(--ink); font-weight: 650; }
+
+/* Filters */
+.refine-chip { display: inline-flex; align-items: center; gap: 6px; }
+.refine-count { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--signal); color: var(--paper); font-size: 0.72rem; }
+.refine { display: grid; gap: 14px; margin-bottom: 20px; }
+.refine-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 12px; }
+.refine-label { color: var(--muted); font-size: 0.88rem; font-weight: 650; }
+.refine-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.refine-inline .input, .refine-select { width: auto; min-width: 220px; justify-self: start; }
+.refine-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.salary-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.salary-country { width: auto; }
 .live .link-btn { margin-top: 12px; }
 .live-lang { margin-top: 10px; }
 .live-country, .live-feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -439,6 +457,7 @@ svg.week-chart { height: auto; }
   h1 { font-size: 2.4rem; }
   h1.display { font-size: clamp(3.4rem, 15vw, 4.75rem); }
   .hero, .discover, .stats-grid, .profile-grid, .live-form, .form-grid, .salary-grid, .account-grid { grid-template-columns: 1fr; }
+  .refine-row { grid-template-columns: 1fr; gap: 6px; }
   .stats-strip, .stat-cards { grid-template-columns: repeat(2, 1fr); }
   .strip-stat:nth-child(2n), .stat-cards .card:nth-child(2n) { border-right: 0; }
   .strip-stat:nth-child(3) { padding-left: 0; }

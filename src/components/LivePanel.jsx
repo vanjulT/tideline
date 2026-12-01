@@ -1,4 +1,4 @@
-import { CITIES, COUNTRIES, DISTANCES, FEEDS, INDIA_CITIES, countryOf, feedOf } from '../lib/liveJobs.js'
+import { CITIES, COUNTRIES, DISTANCES, FEEDS, MAX_COUNTRIES, countryOf, feedOf } from '../lib/liveJobs.js'
 import { suggestSearch } from '../lib/cvSearch.js'
 import { useT } from '../lib/i18n.js'
 
@@ -14,27 +14,35 @@ function minutesAgo(date, t) {
 export default function LivePanel({ data, setData, cvSkills, refreshLive, syncing, syncError, findJobsForCv }) {
   const t = useT()
   const search = data.search
-  const country = search.country === 'in' ? 'in' : 'fr'
+  const active = search.countries
   const feedsOff = search.feedsOff ?? []
   const cvSearch = data.profile.cvText.trim() ? suggestSearch(data.profile.cvText, cvSkills) : null
 
-  // The feeds of this country. France Travail only shows once its keys are set up.
-  const feeds = FEEDS.filter((f) => f.countries.includes(country)).filter(
+  // Feeds of the countries that are on. France Travail only shows once its keys are set up.
+  const feeds = FEEDS.filter((f) => f.countries.some((c) => active.includes(c))).filter(
     (f) => f.id !== 'ft' || data.liveSources?.includes('France Travail') || data.jobs.some((j) => feedOf(j) === 'ft'),
   )
-  const newJobs = data.jobs.filter((j) => j.stage === 'inbox' && countryOf(j) === country)
+  const newJobs = data.jobs.filter((j) => j.stage === 'inbox' && active.includes(countryOf(j)))
   const countFor = (id) => newJobs.filter((j) => feedOf(j) === id).length
   const allOff = feeds.every((f) => feedsOff.includes(f.id))
+  const full = active.length >= MAX_COUNTRIES
 
   function setSearch(key, value) {
     setData((d) => ({ ...d, search: { ...d.search, [key]: value } }))
   }
 
-  function changeCountry(code) {
-    if (code === country) return
-    const next = { ...search, country: code }
+  // Turning a country on searches it straight away; turning it off just hides its jobs
+  function toggleCountry(code) {
+    const on = active.includes(code)
+    if (on && active.length === 1) return // keep at least one country
+    if (!on && full) return
+    const next = { ...search, countries: on ? active.filter((c) => c !== code) : [...active, code] }
     setData((d) => ({ ...d, search: next }))
-    refreshLive(false, next)
+    if (!on) refreshLive(false, { ...next, countries: [code] })
+  }
+
+  function setCity(code, city) {
+    setSearch('cities', { ...search.cities, [code]: city })
   }
 
   function toggleFeed(id) {
@@ -59,26 +67,33 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
         </label>
       </div>
 
-      <div className="live-country" role="group" aria-label={t('Country')}>
-        <span className="muted small">{t('Jobs in')}</span>
+      {/* Countries: switch several on at once (up to 4) */}
+      <div className="live-country" role="group" aria-label={t('Countries')}>
+        <span className="muted small">{t('Countries')}</span>
         <div className="chips">
-          {COUNTRIES.map((c) => (
-            <button
-              key={c.code}
-              type="button"
-              className={`chip ${country === c.code ? 'on' : ''}`}
-              aria-pressed={country === c.code}
-              disabled={syncing}
-              onClick={() => changeCountry(c.code)}
-            >
-              {t(c.name)}
-            </button>
-          ))}
+          {COUNTRIES.map((c) => {
+            const on = active.includes(c.code)
+            return (
+              <button
+                key={c.code}
+                type="button"
+                className={`chip feed-chip ${on ? 'on' : ''}`}
+                aria-pressed={on}
+                disabled={syncing || (!on && full)}
+                title={!on && full ? t('Up to {n} countries at a time', { n: MAX_COUNTRIES }) : undefined}
+                onClick={() => toggleCountry(c.code)}
+              >
+                <span className="feed-switch" aria-hidden="true" />
+                {t(c.name)}
+              </button>
+            )
+          })}
         </div>
       </div>
+      {full && <p className="muted tiny live-note">{t('Up to {n} countries at a time, to stay within the free job-site limits.', { n: MAX_COUNTRIES })}</p>}
 
       <form
-        className="live-form"
+        className="live-form live-form-multi"
         onSubmit={(e) => {
           e.preventDefault()
           refreshLive(false)
@@ -91,19 +106,6 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
           placeholder={t('Keywords in English or French, e.g. web developer')}
           aria-label={t('Keywords')}
         />
-        {country === 'in' ? (
-          <select className="input" value={search.indiaCity} onChange={(e) => setSearch('indiaCity', e.target.value)} aria-label={t('City')}>
-            {INDIA_CITIES.map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-        ) : (
-          <select className="input" value={search.commune} onChange={(e) => setSearch('commune', e.target.value)} aria-label={t('City')}>
-            {CITIES.map((c) => (
-              <option key={c.code} value={c.code}>{c.name}</option>
-            ))}
-          </select>
-        )}
         <select className="input" value={search.distance} onChange={(e) => setSearch('distance', Number(e.target.value))} aria-label={t('Distance')}>
           {DISTANCES.map((d) => (
             <option key={d} value={d}>+ {d} km</option>
@@ -113,6 +115,36 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
           {syncing ? t('Searching…') : `↻ ${t('Refresh')}`}
         </button>
       </form>
+
+      {/* One city per country that is on */}
+      <div className="live-cities">
+        {active.map((code) => {
+          const info = COUNTRIES.find((c) => c.code === code)
+          return (
+            <label key={code} className="city-pick">
+              <span className="muted small">{t(info.name)}</span>
+              {code === 'fr' ? (
+                <select className="input" value={search.commune} onChange={(e) => setSearch('commune', e.target.value)}>
+                  {CITIES.map((c) => (
+                    <option key={c.code} value={c.code}>{c.name}</option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  className="input"
+                  value={search.cities?.[code] ?? info.defaultCity}
+                  onChange={(e) => setCity(code, e.target.value)}
+                >
+                  <option value="">{t('Whole country')}</option>
+                  {info.cities.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              )}
+            </label>
+          )
+        })}
+      </div>
 
       {/* Turn each job feed on or off. Off: its jobs are hidden and it is skipped on the next refresh. */}
       <div className="live-feeds" role="group" aria-label={t('Job feeds')}>
@@ -146,11 +178,12 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
       )}
 
       <p className="muted tiny live-lang">
-        {country === 'in'
-          ? t('Jobs in India are searched in English: “{a}”', { a: data.liveQueries?.[0] ?? search.keywords })
-          : data.liveQueries?.length > 1
+        {active.includes('fr')
+          ? data.liveQueries?.length > 1
             ? t('Searches in English and French: “{a}” and “{b}”', { a: data.liveQueries[0], b: data.liveQueries[1] })
-            : t('Searches in English and French')}
+            : t('Searches in English and French')
+          : t('Jobs outside France are searched in English')}
+        {active.includes('fr') && active.length > 1 && ` · ${t('Jobs outside France are searched in English')}`}
       </p>
 
       {syncError && <p className="live-error small">{syncError}</p>}

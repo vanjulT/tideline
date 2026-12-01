@@ -15,7 +15,8 @@ import { extractSkills } from './lib/skills.js'
 import { addDays, daysUntil } from './lib/dates.js'
 import { STAGES } from './lib/stages.js'
 import { applyTheme, startTheme } from './lib/theme.js'
-import { DEFAULT_SEARCH, REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs } from './lib/liveJobs.js'
+import { REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs, normalizeSearch } from './lib/liveJobs.js'
+import { DEFAULT_FILTERS } from './lib/filters.js'
 import { LangContext, startLang, translate } from './lib/i18n.js'
 import { useCloudSync } from './lib/useCloudSync.js'
 
@@ -25,7 +26,8 @@ function prepare(saved) {
     lastSync: null,
     alerts: { enabled: false, email: '' },
     ...saved,
-    search: { ...DEFAULT_SEARCH, ...saved?.search },
+    search: normalizeSearch(saved?.search),
+    filters: { ...DEFAULT_FILTERS, ...saved?.filters },
   }
 }
 
@@ -66,7 +68,7 @@ export default function App() {
 
   const cloud = useCloudSync(data, setData, prepare)
 
-  // Get new jobs from France Travail and add the ones we have not seen yet.
+  // Get new jobs from every country that is on, and add the ones we have not seen yet.
   async function refreshLive(silent, searchOverride) {
     setSyncing(true)
     setSyncError(null)
@@ -96,13 +98,28 @@ export default function App() {
   const refreshRef = useRef(refreshLive)
   refreshRef.current = refreshLive
 
-  // Auto-refresh: once when the app opens (if the last update is old), then every 30 minutes.
+  // Auto-refresh: once when the app opens (if the last update is old), then every 30 minutes,
+  // but only while Tideline is on screen, so a forgotten tab doesn't use up the job sites' free limits.
   useEffect(() => {
     if (!data.search.auto) return
-    const last = dataRef.current.lastSync ? new Date(dataRef.current.lastSync).getTime() : 0
-    if (Date.now() - last > REFRESH_MINUTES * 60000) refreshRef.current(true)
-    const timer = setInterval(() => refreshRef.current(true), REFRESH_MINUTES * 60000)
-    return () => clearInterval(timer)
+    let lastTry = 0 // also wait 30 minutes after a failed try
+    const isOld = () => {
+      const last = dataRef.current.lastSync ? new Date(dataRef.current.lastSync).getTime() : 0
+      return Date.now() - Math.max(last, lastTry) > REFRESH_MINUTES * 60000
+    }
+    const refreshIfSeen = () => {
+      if (document.visibilityState === 'visible' && isOld()) {
+        lastTry = Date.now()
+        refreshRef.current(true)
+      }
+    }
+    refreshIfSeen()
+    const timer = setInterval(refreshIfSeen, 60000)
+    document.addEventListener('visibilitychange', refreshIfSeen)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfSeen)
+    }
   }, [data.search.auto])
 
   const cvSkills = useMemo(() => extractSkills(data.profile.cvText), [data.profile.cvText])

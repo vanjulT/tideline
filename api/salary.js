@@ -1,9 +1,10 @@
 // GET /api/salary?keywords=développeur web&city=Nice&country=fr
 // Salary spread for a job type, from Adzuna's histogram data (yearly salaries,
-// in euros for France and in rupees for India).
+// in the country's own currency: euros, rupees, pounds or Swiss francs).
 // Tries the city first, then the whole country if the city has too few ads with a salary.
 import { handle, HttpError } from './_lib/db.js'
 import { bothLanguages, toEnglish } from '../src/lib/translate.js'
+import { COUNTRY_INFO } from './_lib/sources.js'
 
 const MIN_ADS = 8
 
@@ -40,11 +41,11 @@ export default handle(async (req, res) => {
   if (!process.env.ADZUNA_APP_ID || !process.env.ADZUNA_APP_KEY) {
     throw new HttpError(503, 'Salary data needs your Adzuna keys in Vercel.')
   }
-  const country = req.query.country === 'in' ? 'in' : 'fr'
-  const currency = country === 'in' ? 'INR' : 'EUR'
+  const country = COUNTRY_INFO[req.query.country] ? req.query.country : 'fr'
+  const currency = COUNTRY_INFO[country].currency
   const keywords = String(req.query.keywords ?? 'développeur').slice(0, 100)
-  const city = String(req.query.city ?? (country === 'in' ? 'Bengaluru' : 'Nice')).slice(0, 60)
-  const queries = country === 'in' ? [toEnglish(keywords)] : bothLanguages(keywords)
+  const city = String(req.query.city ?? (country === 'fr' ? 'Nice' : '')).slice(0, 60)
+  const queries = country === 'fr' ? bothLanguages(keywords) : [toEnglish(keywords)]
 
   // Pick the language that finds the most ads with a salary.
   const pickBest = async (where) => {
@@ -58,9 +59,10 @@ export default handle(async (req, res) => {
     return best
   }
 
+  // No city chosen: the whole country straight away
   let result = await pickBest(city)
-  let scope = 'city'
-  if (!result || result.total < MIN_ADS) {
+  let scope = city ? 'city' : 'country'
+  if (city && (!result || result.total < MIN_ADS)) {
     const whole = await pickBest('')
     if (whole && whole.total > (result?.total ?? 0)) {
       result = whole

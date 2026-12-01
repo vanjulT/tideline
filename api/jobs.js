@@ -1,7 +1,7 @@
 // Vercel serverless function: GET /api/jobs
 // Live job offers for a search. The real work is in api/_lib/sources.js.
-// ?keywords=web developer&country=fr|in&city=Nice&commune=06088&distance=30&skip=jb,an
-import { activeSources, searchAll } from './_lib/sources.js'
+// ?keywords=web developer&country=fr|in|gb|de|nl|be|ch|es|it&city=Nice&commune=06088&distance=30&skip=jb,an
+import { COUNTRY_INFO, activeSources, searchAll } from './_lib/sources.js'
 
 // Other sites allowed to use this API from the browser (CORS).
 // JobTrail (Milestone 3) shows Tideline's live jobs on its Explore page.
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     res.setHeader('Vary', 'Origin')
   }
 
-  const country = req.query.country === 'in' ? 'in' : 'fr'
+  const country = COUNTRY_INFO[req.query.country] ? req.query.country : 'fr'
   if (!activeSources(country).length) {
     return res.status(503).json({
       error: 'Live jobs are not set up yet: add your API keys in Vercel → Settings → Environment Variables.',

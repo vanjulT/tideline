@@ -7,7 +7,9 @@ import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
 import { useT, plural } from '../lib/i18n.js'
 import { daysUntil } from '../lib/dates.js'
-import { countryOf, feedOf } from '../lib/liveJobs.js'
+import { COUNTRIES, countryOf, feedOf } from '../lib/liveJobs.js'
+import RefinePanel from './RefinePanel.jsx'
+import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 
 // Soft colour pairs for company letter tiles (background, letter). Picked from the company name.
 const TILES = [
@@ -58,22 +60,27 @@ export default function DiscoverView({
   const [selectedId, setSelectedId] = useState(null)
   const [showTune, setShowTune] = useState(false)
 
-  // New jobs of the chosen country, without the feeds you turned off (jobs you added yourself always show)
-  const country = data.search.country === 'in' ? 'in' : 'fr'
+  // New jobs of the countries that are on, without the feeds you turned off (jobs you added yourself always show)
+  const countries = data.search.countries
   const feedsOff = data.search.feedsOff ?? []
   const inbox = useMemo(
     () =>
       data.jobs.filter(
-        (j) => j.stage === 'inbox' && countryOf(j) === country && !(feedOf(j) && feedsOff.includes(feedOf(j))),
+        (j) => j.stage === 'inbox' && countries.includes(countryOf(j)) && !(feedOf(j) && feedsOff.includes(feedOf(j))),
       ),
-    [data.jobs, country, feedsOff],
+    [data.jobs, countries, feedsOff],
   )
+  const filters = data.filters ?? DEFAULT_FILTERS
+  const [showRefine, setShowRefine] = useState(false)
+  const activeFilters = countActive(filters)
+  const showCountry = countries.length > 1
 
   const ranked = useMemo(() => {
     // The search box works in English and French too.
     const queries = search.trim() ? bothLanguages(search).map(plain) : []
     return inbox
       .filter((j) => filter === 'all' || j.remote === filter)
+      .filter((j) => passesFilters(j, filters))
       .filter((j) => {
         if (!queries.length) return true
         const text = plain(`${j.title} ${j.company} ${j.location} ${j.description}`)
@@ -81,7 +88,7 @@ export default function DiscoverView({
       })
       .map((j) => ({ job: j, ...tideScore(j, cvSkills, data.priorities) }))
       .sort((a, b) => b.score - a.score)
-  }, [inbox, data.priorities, cvSkills, filter, search])
+  }, [inbox, data.priorities, cvSkills, filter, search, filters])
 
   const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
   const best = ranked[0]
@@ -198,14 +205,40 @@ export default function DiscoverView({
               {t(f.label)}
             </button>
           ))}
+          <button
+            className={`chip refine-chip ${activeFilters ? 'on' : ''}`}
+            onClick={() => setShowRefine((s) => !s)}
+            aria-expanded={showRefine}
+          >
+            {t('Filters')}
+            {activeFilters > 0 && <span className="refine-count">{activeFilters}</span>}
+          </button>
         </div>
       </div>
 
+      {showRefine && (
+        <RefinePanel
+          filters={filters}
+          setFilters={(next) => setData((d) => ({ ...d, filters: next }))}
+          shown={ranked.length}
+          total={inbox.length}
+        />
+      )}
+
       {ranked.length === 0 ? (
-        <div className="empty card">
-          <p>{t('No new jobs here. Press “Refresh” for live jobs, or add one you found yourself.')}</p>
-          <button className="btn btn-coral" onClick={onAdd}>+ {t('Add a job')}</button>
-        </div>
+        inbox.length > 0 && activeFilters > 0 ? (
+          <div className="empty card">
+            <p>{t('No job matches your filters. Loosen one of them to see more.')}</p>
+            <button className="btn" onClick={() => setData((d) => ({ ...d, filters: { ...DEFAULT_FILTERS } }))}>
+              {t('Clear the filters')}
+            </button>
+          </div>
+        ) : (
+          <div className="empty card">
+            <p>{t('No new jobs here. Press “Refresh” for live jobs, or add one you found yourself.')}</p>
+            <button className="btn btn-coral" onClick={onAdd}>+ {t('Add a job')}</button>
+          </div>
+        )
       ) : (
         <div className="discover">
           <section className="panel">
@@ -229,6 +262,9 @@ export default function DiscoverView({
                     <div className="meta">
                       <span>{job.company}</span>
                       <span>{job.location}</span>
+                      {showCountry && (
+                        <span className="country-tag">{t(COUNTRIES.find((c) => c.code === countryOf(job))?.name ?? '')}</span>
+                      )}
                       <span>{timeAgo(job.postedAt, t)}</span>
                     </div>
                     <div className="tags">
