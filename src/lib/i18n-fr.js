@@ -11,6 +11,10 @@ export const FR = {
   Account: 'Compte',
   'one wave at a time': 'une vague à la fois',
   'By Vanjul': 'Par Vanjul',
+  'This is an example CV of a made-up person. Upload your CV above, or paste it here.':
+    'Ceci est un CV d’exemple d’une personne inventée. Importez votre CV ci-dessus, ou collez-le ici.',
+  'For example: I bring years of customer service and a fresh start in web development.':
+    'Par exemple : j’apporte des années de service client et un nouveau départ dans le développement web.',
   Countries: 'Pays',
   'Up to {n} countries at a time': '{n} pays maximum à la fois',
   'Up to {n} countries at a time, to stay within the free job-site limits.': '{n} pays maximum à la fois, pour rester dans les limites gratuites des sites d’emploi.',

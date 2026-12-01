@@ -98,11 +98,29 @@ const SAMPLE_PIPELINE = [
   { title: 'Node.js Developer', company: 'Cap Ferrat Labs', stage: 'saved', location: 'Monaco', remote: 'onsite', salaryMax: 45000 },
 ]
 
-export const SAMPLE_CV = `Junior web developer, Master's in Computer Science.
+// A made-up person, so new visitors can try the app. Replaced as soon as you upload your own CV.
+export const SAMPLE_CV = `EXAMPLE CV (Sam Moreau, a made-up person). Upload your own CV above to replace it.
+Junior web developer, coding bootcamp graduate.
+Skills: HTML, CSS, JavaScript, React, Node.js, Express, MongoDB, Git, REST API.
+Built two small web apps with React and Node.
+Before that: 3 years in retail, customer service and teamwork.
+Languages: English, French.`
+
+// The example text of older versions: browsers that still have it get the new example instead
+const OLD_SAMPLE_CV = `Junior web developer, Master's in Computer Science.
 Skills: HTML, CSS, JavaScript, React, Node.js, Express, MongoDB, Git, REST API.
 Built portfolio apps with React and Node.
 Years of client-facing work in hospitality: customer support, communication, problem solving under pressure.
 Languages: English, French.`
+const OLD_SAMPLE_PITCH = 'I bring years of client-facing experience and a fresh, hands-on start in web development.'
+
+export function replaceOldSample(profile = {}) {
+  return {
+    ...profile,
+    cvText: profile.cvText === OLD_SAMPLE_CV ? SAMPLE_CV : profile.cvText ?? '',
+    pitch: profile.pitch === OLD_SAMPLE_PITCH ? '' : profile.pitch ?? '',
+  }
+}
 
 let counter = 0
 const id = () => `s${Date.now().toString(36)}${counter++}`
@@ -143,7 +161,7 @@ export function makeSampleData() {
     jobs: [...inbox, ...pipeline],
     profile: {
       name: '',
-      pitch: 'I bring years of client-facing experience and a fresh, hands-on start in web development.',
+      pitch: '',
       cvText: SAMPLE_CV,
     },
     priorities: { ...DEFAULT_PRIORITIES },

@@ -64,7 +64,7 @@ export default function AccountView({ data, setData, cloud }) {
             <form onSubmit={submit}>
               <label className="field">
                 <span>{t('Email')}</span>
-                <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vanjul@example.com" />
+                <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
               </label>
               <label className="field">
                 <span>{t('Password')}</span>

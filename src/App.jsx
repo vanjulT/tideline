@@ -10,7 +10,7 @@ import AccountView from './components/AccountView.jsx'
 import AddJobModal from './components/AddJobModal.jsx'
 import Toast from './components/Toast.jsx'
 import { loadData, saveData, newId } from './lib/storage.js'
-import { makeSampleData } from './data/sampleData.js'
+import { makeSampleData, replaceOldSample } from './data/sampleData.js'
 import { extractSkills } from './lib/skills.js'
 import { addDays, daysUntil } from './lib/dates.js'
 import { STAGES } from './lib/stages.js'
@@ -27,6 +27,7 @@ function prepare(saved) {
     alerts: { enabled: false, email: '' },
     ...saved,
     search: normalizeSearch(saved?.search),
+    profile: replaceOldSample(saved?.profile),
     filters: { ...DEFAULT_FILTERS, ...saved?.filters },
   }
 }
