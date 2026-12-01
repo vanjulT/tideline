@@ -10,7 +10,7 @@ export default function HiringCompanies({ search }) {
   const [open, setOpen] = useState(false)
   const [state, setState] = useState({ loading: false, companies: [], hits: 0, page: 1, error: '', ready: true })
 
-  const city = CITIES.find((c) => c.code === search.commune)?.name ?? 'Nice'
+  const city = (CITIES.find((c) => c.code === search.commune)?.name ?? 'Nice').replace(/\s*\(.*\)/, '')
   const job = search.keywords.trim() || 'développeur'
 
   async function load(page) {

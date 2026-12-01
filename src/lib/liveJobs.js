@@ -4,9 +4,10 @@ import { isNearCity } from './places.js'
 // City codes (INSEE) used by the France Travail API.
 export const CITIES = [
   { code: '06088', name: 'Nice' },
+  // Sophia Antipolis is a tech park, not a town: job sites list its jobs under Valbonne
+  { code: '06152', name: 'Sophia Antipolis (Valbonne)', search: 'Valbonne' },
   { code: '06004', name: 'Antibes' },
   { code: '06029', name: 'Cannes' },
-  { code: '06152', name: 'Valbonne (Sophia Antipolis)' },
   { code: '06027', name: 'Cagnes-sur-Mer' },
   { code: '06069', name: 'Grasse' },
   { code: '06083', name: 'Menton' },
@@ -94,7 +95,10 @@ export const REFRESH_MINUTES = 30
 
 // The city to search in one country ('' = the whole country)
 export function cityOf(search, country) {
-  if (country === 'fr') return CITIES.find((c) => c.code === search.commune)?.name.replace(/\s*\(.*\)/, '') ?? 'Nice'
+  if (country === 'fr') {
+    const c = CITIES.find((x) => x.code === search.commune)
+    return c ? c.search ?? c.name.replace(/\s*\(.*\)/, '') : 'Nice'
+  }
   const info = COUNTRIES.find((c) => c.code === country)
   const city = search.cities?.[country]
   if (city === '') return '' // "Whole country" chosen
