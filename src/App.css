@@ -281,6 +281,21 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform 0.15s; }
 .feed-chip.on .feed-switch { background: var(--signal); }
 .feed-chip.on .feed-switch::after { transform: translateX(10px); }
+/* Where: chosen countries as chips, each with its city */
+.places { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.place-chip { display: inline-flex; align-items: center; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); }
+.place-country { padding: 6px 2px 6px 12px; color: var(--ink); font-size: 0.85rem; font-weight: 650; }
+.place-city { max-width: 210px; padding: 6px 6px; border: 0; background: transparent; color: var(--signal); font: inherit; font-size: 0.85rem; font-weight: 650; cursor: pointer; }
+.place-city option { background: var(--paper); color: var(--ink); }
+.place-city:focus-visible, .place-remove:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.place-remove { align-self: stretch; padding: 0 10px; border: 0; border-left: 1px solid var(--hairline); border-radius: 0 3px 3px 0; background: transparent; color: var(--dim); font-size: 1rem; line-height: 1; cursor: pointer; }
+.place-remove:hover { background: var(--low-surface); color: var(--low); }
+.add-country { position: relative; }
+.add-country-btn { border-style: dashed; color: var(--signal); }
+.country-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 210px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); box-shadow: 0 10px 28px rgb(0 0 0 / 0.2); }
+.country-menu-group { padding: 8px 10px 4px; color: var(--dim); font-size: 0.75rem; font-weight: 650; }
+.country-menu button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.country-menu button:hover, .country-menu button:focus-visible { background: var(--raised); outline: none; }
 .feed-count { font-variant-numeric: tabular-nums; opacity: 0.7; }
 .live-error { margin-top: 10px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--low) 40%, transparent); border-radius: 4px; background: var(--low-surface); color: var(--low); }
 

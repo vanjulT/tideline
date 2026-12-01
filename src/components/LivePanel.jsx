@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { CITIES, COUNTRIES, DISTANCES, FEEDS, MAX_COUNTRIES, feedOf, inChosenPlace } from '../lib/liveJobs.js'
 import { suggestSearch } from '../lib/cvSearch.js'
 import { useT } from '../lib/i18n.js'
@@ -10,6 +11,9 @@ function minutesAgo(date, t) {
   const h = Math.floor(m / 60)
   return h < 24 ? t('{n} h ago', { n: h }) : t('{n} days ago', { n: Math.floor(h / 24) })
 }
+
+// Shown under "Further away" in the Add country list
+const FAR_AWAY = ['in']
 
 export default function LivePanel({ data, setData, cvSkills, refreshLive, syncing, syncError, findJobsForCv }) {
   const t = useT()
@@ -26,6 +30,28 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
   const countFor = (id) => newJobs.filter((j) => feedOf(j) === id).length
   const allOff = feeds.every((f) => feedsOff.includes(f.id))
   const full = active.length >= MAX_COUNTRIES
+  const [adding, setAdding] = useState(false)
+  const addRef = useRef(null)
+
+  // Close the "Add country" list on a click outside it or on Escape
+  useEffect(() => {
+    if (!adding) return
+    const onClick = (e) => addRef.current && !addRef.current.contains(e.target) && setAdding(false)
+    const onKey = (e) => e.key === 'Escape' && setAdding(false)
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [adding])
+
+  // Countries not chosen yet, split into the ones near France and the rest
+  const notChosen = COUNTRIES.filter((c) => !active.includes(c.code))
+  const menuGroups = [
+    { label: 'Near France', list: notChosen.filter((c) => !FAR_AWAY.includes(c.code)) },
+    { label: 'Further away', list: notChosen.filter((c) => FAR_AWAY.includes(c.code)) },
+  ].filter((g) => g.list.length)
 
   function setSearch(key, value) {
     setData((d) => ({ ...d, search: { ...d.search, [key]: value } }))
@@ -70,27 +96,93 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
         </label>
       </div>
 
-      {/* Countries: switch several on at once (up to 4) */}
-      <div className="live-country" role="group" aria-label={t('Countries')}>
-        <span className="muted small">{t('Countries')}</span>
-        <div className="chips">
-          {COUNTRIES.map((c) => {
-            const on = active.includes(c.code)
+      {/* Where: only the chosen countries show, each with its city. "+ Add country" adds more (up to 4). */}
+      <div className="live-country" role="group" aria-label={t('Where')}>
+        <span className="muted small">{t('Where')}</span>
+        <div className="places">
+          {active.map((code) => {
+            const info = COUNTRIES.find((c) => c.code === code)
+            const name = t(info.name)
             return (
-              <button
-                key={c.code}
-                type="button"
-                className={`chip feed-chip ${on ? 'on' : ''}`}
-                aria-pressed={on}
-                disabled={syncing || (!on && full)}
-                title={!on && full ? t('Up to {n} countries at a time', { n: MAX_COUNTRIES }) : undefined}
-                onClick={() => toggleCountry(c.code)}
-              >
-                <span className="feed-switch" aria-hidden="true" />
-                {t(c.name)}
-              </button>
+              <div key={code} className="place-chip">
+                <span className="place-country">{name}</span>
+                {code === 'fr' ? (
+                  <select
+                    className="place-city"
+                    value={search.commune}
+                    disabled={syncing}
+                    aria-label={t('City in {country}', { country: name })}
+                    onChange={(e) => setCity('fr', e.target.value)}
+                  >
+                    {CITIES.map((c) => (
+                      <option key={c.code} value={c.code}>{c.name}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <select
+                    className="place-city"
+                    value={search.cities?.[code] ?? info.defaultCity}
+                    disabled={syncing}
+                    aria-label={t('City in {country}', { country: name })}
+                    onChange={(e) => setCity(code, e.target.value)}
+                  >
+                    <option value="">{t('Whole country')}</option>
+                    {info.cities.map((city) => (
+                      <option key={city} value={city}>{city}</option>
+                    ))}
+                  </select>
+                )}
+                {active.length > 1 && (
+                  <button
+                    type="button"
+                    className="place-remove"
+                    disabled={syncing}
+                    aria-label={t('Remove {name}', { name })}
+                    title={t('Remove {name}', { name })}
+                    onClick={() => toggleCountry(code)}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
             )
           })}
+
+          {!full && (
+            <div className="add-country" ref={addRef}>
+              <button
+                type="button"
+                className="chip add-country-btn"
+                aria-expanded={adding}
+                aria-haspopup="true"
+                disabled={syncing}
+                onClick={() => setAdding((a) => !a)}
+              >
+                + {t('Add country')}
+              </button>
+              {adding && (
+                <div className="country-menu">
+                  {menuGroups.map((g) => (
+                    <div key={g.label}>
+                      <div className="country-menu-group">{t(g.label)}</div>
+                      {g.list.map((c) => (
+                        <button
+                          key={c.code}
+                          type="button"
+                          onClick={() => {
+                            setAdding(false)
+                            toggleCountry(c.code)
+                          }}
+                        >
+                          {t(c.name)}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {full && <p className="muted tiny live-note">{t('Up to {n} countries at a time, to stay within the free job-site limits.', { n: MAX_COUNTRIES })}</p>}
@@ -118,37 +210,6 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
           {syncing ? t('Searching…') : `↻ ${t('Refresh')}`}
         </button>
       </form>
-
-      {/* One city per country that is on */}
-      <div className="live-cities">
-        {active.map((code) => {
-          const info = COUNTRIES.find((c) => c.code === code)
-          return (
-            <label key={code} className="city-pick">
-              <span className="muted small">{t(info.name)}</span>
-              {code === 'fr' ? (
-                <select className="input" value={search.commune} disabled={syncing} onChange={(e) => setCity('fr', e.target.value)}>
-                  {CITIES.map((c) => (
-                    <option key={c.code} value={c.code}>{c.name}</option>
-                  ))}
-                </select>
-              ) : (
-                <select
-                  className="input"
-                  value={search.cities?.[code] ?? info.defaultCity}
-                  disabled={syncing}
-                  onChange={(e) => setCity(code, e.target.value)}
-                >
-                  <option value="">{t('Whole country')}</option>
-                  {info.cities.map((name) => (
-                    <option key={name} value={name}>{name}</option>
-                  ))}
-                </select>
-              )}
-            </label>
-          )
-        })}
-      </div>
 
       {/* Turn each job feed on or off. Off: its jobs are hidden and it is skipped on the next refresh. */}
       <div className="live-feeds" role="group" aria-label={t('Job feeds')}>
