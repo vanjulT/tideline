@@ -225,13 +225,6 @@ export default function App() {
         )}
         {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} />}
       </main>
-
-      <footer className="site-footer">
-        {t('Designed & built by')}{' '}
-        <a href="https://github.com/vanjulT" target="_blank" rel="noreferrer">
-          Vanjul Thakur
-        </a>
-      </footer>
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
       {toast && <Toast message={toast.message} canUndo={!!toast.undoData} onUndo={undo} />}
     </div>

@@ -49,7 +49,10 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
               <path d="M5 18c1.8 0 1.8-2 3.6-2s1.8 2 3.6 2 1.8-2 3.6-2 1.8 2 3.6 2" />
             </svg>
           </span>
-          Tideline
+          <span className="brand-name">
+            Tideline
+            <small className="brand-by">{t('By Vanjul')}</small>
+          </span>
         </button>
 
         <nav className="nav" aria-label={t('Pages')}>
