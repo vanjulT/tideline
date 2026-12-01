@@ -192,8 +192,9 @@ export function normalizeAdzuna(o) {
     location: o.location?.display_name ?? 'France',
     remote: detectRemote(`${o.title ?? ''} ${text}`),
     contract: o.contract_type === 'permanent' ? 'CDI' : o.contract_type === 'contract' ? 'CDD' : '—',
-    salaryMin: o.salary_min ? Math.round(o.salary_min) : null,
-    salaryMax: o.salary_max ? Math.round(o.salary_max) : null,
+    // Some ads give an hourly or monthly rate (65, 2080…): only keep yearly amounts
+    salaryMin: o.salary_min >= 10000 ? Math.round(o.salary_min) : null,
+    salaryMax: o.salary_max >= 10000 ? Math.round(o.salary_max) : null,
     description: text,
     url: o.redirect_url,
     postedAt: o.created ?? new Date().toISOString(),

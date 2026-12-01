@@ -11,6 +11,11 @@ export const FR = {
   Account: 'Compte',
   'one wave at a time': 'une vague à la fois',
   'By Vanjul': 'Par Vanjul',
+  '{a}–{b} of {n}': '{a}–{b} sur {n}',
+  'Pages of jobs': 'Pages d’offres',
+  Previous: 'Précédente',
+  Next: 'Suivante',
+  'Page {a} of {b}': 'Page {a} sur {b}',
   'This is an example CV of a made-up person. Upload your CV above, or paste it here.':
     'Ceci est un CV d’exemple d’une personne inventée. Importez votre CV ci-dessus, ou collez-le ici.',
   'For example: I bring years of customer service and a fresh start in web development.':

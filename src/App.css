@@ -259,6 +259,8 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .country-tag { color: var(--ink); font-weight: 650; }
 
 /* Filters */
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.pager .btn:disabled { opacity: 0.4; cursor: default; }
 .refine-chip { display: inline-flex; align-items: center; gap: 6px; }
 .refine-count { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--signal); color: var(--paper); font-size: 0.72rem; }
 .refine { display: grid; gap: 14px; margin-bottom: 20px; }

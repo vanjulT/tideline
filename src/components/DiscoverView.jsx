@@ -34,6 +34,8 @@ function matchClass(score) {
   return score >= 70 ? 'high' : score >= 45 ? 'mid' : 'low'
 }
 
+const PAGE_SIZE = 25
+
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'remote', label: 'Remote' },
@@ -90,7 +92,25 @@ export default function DiscoverView({
       .sort((a, b) => b.score - a.score)
   }, [inbox, data.priorities, cvSkills, filter, search, filters])
 
-  const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
+  // 25 jobs per page. Back to page 1 whenever the list changes (search, filters, countries…).
+  const [page, setPage] = useState(1)
+  const pageCount = Math.max(1, Math.ceil(ranked.length / PAGE_SIZE))
+  const listKey = `${filter}|${search}|${JSON.stringify(filters)}|${countries.join()}|${feedsOff.join()}`
+  const [lastListKey, setLastListKey] = useState(listKey)
+  if (listKey !== lastListKey) {
+    setLastListKey(listKey)
+    setPage(1)
+  }
+  const currentPage = Math.min(page, pageCount)
+  const pageItems = ranked.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  function goToPage(n) {
+    setPage(n)
+    setSelectedId(null)
+    document.querySelector('.discover')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const selected = ranked.find((r) => r.job.id === selectedId) ?? pageItems[0]
   const best = ranked[0]
   const count = (stage) => data.jobs.filter((j) => j.stage === stage).length
   const dueCount = data.jobs.filter((j) => j.followUpAt && daysUntil(j.followUpAt) <= 0).length
@@ -244,13 +264,22 @@ export default function DiscoverView({
           <section className="panel">
           <div className="panel-head">
             <h2>{t('Ranked jobs')}</h2>
+            {pageCount > 1 && (
+              <span className="muted small">
+                {t('{a}–{b} of {n}', {
+                  a: (currentPage - 1) * PAGE_SIZE + 1,
+                  b: Math.min(currentPage * PAGE_SIZE, ranked.length),
+                  n: ranked.length,
+                })}
+              </span>
+            )}
           </div>
           <div className="list-head" aria-hidden="true">
             <span>{t('Job')}</span>
             <span>{t('Match')}</span>
           </div>
           <ul className="job-list">
-            {ranked.map(({ job, score, parts }) => (
+            {pageItems.map(({ job, score, parts }) => (
               <li key={job.id}>
                 <button
                   className={`job-row ${selected?.job.id === job.id ? 'selected' : ''}`}
@@ -284,6 +313,17 @@ export default function DiscoverView({
               </li>
             ))}
           </ul>
+          {pageCount > 1 && (
+            <nav className="pager" aria-label={t('Pages of jobs')}>
+              <button className="btn" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>
+                ← {t('Previous')}
+              </button>
+              <span className="small">{t('Page {a} of {b}', { a: currentPage, b: pageCount })}</span>
+              <button className="btn" disabled={currentPage === pageCount} onClick={() => goToPage(currentPage + 1)}>
+                {t('Next')} →
+              </button>
+            </nav>
+          )}
           </section>
 
           {selected && (
