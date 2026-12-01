@@ -280,23 +280,49 @@ export function normalizeJooble(o, country = 'fr') {
   }
 }
 
+// Jooble's free key allows only a small number of searches. To spare it:
+// - the same search is answered from memory for an hour
+// - after a "too many requests" (429) answer, Jooble is skipped for an hour, without an error
+const joobleCache = new Map()
+let jooblePausedUntil = 0
+const JOOBLE_HOUR = 60 * 60 * 1000
+
+function quietError(message) {
+  const err = new Error(message)
+  err.quiet = true
+  return err
+}
+
 async function searchJooble({ keywords, city, country }) {
+  const location = [city, COUNTRY_INFO[country].name].filter(Boolean).join(', ')
+  const key = `${keywords}|${location}`
+  const saved = joobleCache.get(key)
+  if (saved && Date.now() - saved.at < JOOBLE_HOUR) return saved.jobs
+  if (Date.now() < jooblePausedUntil) throw quietError('resting after too many searches')
+
   const res = await fetch(`https://jooble.org/api/${env.JOOBLE_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keywords, location: [city, COUNTRY_INFO[country].name].filter(Boolean).join(', '), page: '1' }),
+    body: JSON.stringify({ keywords, location, page: '1' }),
   })
+  if (res.status === 429) {
+    jooblePausedUntil = Date.now() + JOOBLE_HOUR
+    throw quietError('daily limit reached')
+  }
   if (!res.ok) throw new Error(`answered ${res.status}`)
   const json = await res.json()
   // Jooble sometimes adds jobs from other cities: drop those that name another place.
   // Jobs that only say the country ("India") stay.
   const countryName = COUNTRY_INFO[country].name.toLowerCase()
-  return (json.jobs ?? [])
+  const jobs = (json.jobs ?? [])
     .filter((o) => {
       const place = String(o.location ?? '').trim().toLowerCase()
       return !city || !place || place === countryName || isNearCity(place, city, country)
     })
     .map((o) => normalizeJooble(o, country))
+  joobleCache.set(key, { at: Date.now(), jobs })
+  if (joobleCache.size > 300) joobleCache.delete(joobleCache.keys().next().value)
+  return jobs
 }
 
 // ---------- SmartRecruiters (no key) ----------
