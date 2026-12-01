@@ -12,7 +12,7 @@ Live: https://tideline-silk.vercel.app
 - **9 countries, up to 4 at once**: France, India, the UK, Germany, the Netherlands, Belgium, Switzerland, Spain and Italy, each with its own city (or the whole country). Uses Adzuna in each country, Jooble, employers' career boards checked per country (Bosch, Devoteam, Sixt, ServiceNow…) and Arbeitnow for Germany. Salaries show in each currency (k€, £, CHF, ₹ lakh) and are scored on each country's scale. Capped at 4 countries so the free API limits last.
 - **Filters**: contract (permanent, fixed-term, freelance, internship, apprenticeship), experience (junior, mid-level, senior, guessed from the title), minimum salary and how recent the ad is.
 - **Feed switches**: turn each job feed on or off. Its jobs are hidden straight away and it is skipped on the next refresh (and in the daily email).
-- **Find the company**: each job shows the recruiter's name, email and phone when the ad gives them (France Travail), plus one-click links to the company and its recruiters on LinkedIn, its careers page and the map.
+- **Find the company**: each job shows the recruiter's name, email and phone when the ad gives them (France Travail), finds the company's website from its name (Clearbit's free company search, only kept when the names really match), and links to its careers and contact pages, the company and its recruiters on LinkedIn, and the map.
 - **Upload your CV** (PDF, Word or text, read in the browser): Tideline finds your skills and job type, then **finds matching jobs**.
 - **Tide score** (0–100): skills match, salary, remote work and freshness, weighted by what matters to you.
 - **Pipeline board** with drag and drop, notes and undo.
@@ -40,6 +40,7 @@ Live: https://tideline-silk.vercel.app
 api/
   jobs.js              GET  live jobs for a search
   salary.js            GET  salary spread for a job type and city
+  company.js           GET  a company's website from its name
   auth.js              POST sign up / sign in
   data.js              GET/PUT your synced data
   cron/daily-alert.js  morning email (called by Vercel cron)

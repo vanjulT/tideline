@@ -11,6 +11,14 @@ export const FR = {
   Account: 'Compte',
   'one wave at a time': 'une vague à la fois',
   'By Vanjul': 'Par Vanjul',
+  'Contact page': 'Page contact',
+  'Job sites don’t share recruiters’ emails. Search the careers page above, or send a short message to a recruiter on LinkedIn.':
+    'Les sites d’emploi ne donnent pas l’e-mail des recruteurs. Cherchez la page recrutement ci-dessus, ou envoyez un court message à un recruteur sur LinkedIn.',
+  'Website found from the company name ({domain}). Check it is the right company.':
+    'Site trouvé d’après le nom de l’entreprise ({domain}). Vérifiez que c’est la bonne.',
+  'Looking for the company website…': 'Recherche du site de l’entreprise…',
+  'Job sites don’t share recruiters’ emails. Use the contact page or the careers page above, or send a short message to a recruiter on LinkedIn.':
+    'Les sites d’emploi ne donnent pas l’e-mail des recruteurs. Utilisez la page contact ou la page recrutement ci-dessus, ou envoyez un court message à un recruteur sur LinkedIn.',
   '{a}–{b} of {n}': '{a}–{b} sur {n}',
   'Pages of jobs': 'Pages d’offres',
   Previous: 'Précédente',
