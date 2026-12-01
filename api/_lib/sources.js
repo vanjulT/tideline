@@ -100,26 +100,37 @@ export function keywordFilter(keywords = '') {
 
 // ---------- France Travail ----------
 
-let ftToken = null
-let ftTokenExpiresAt = 0
+// One login token per set of permissions ("scope"), kept until it expires.
+// Offers search: 'api_offresdemploiv2 o2dsoffre'. La Bonne Boîte: 'api_labonneboitev2 search office'.
+const ftTokens = new Map()
 
-async function getFranceTravailToken() {
-  if (ftToken && Date.now() < ftTokenExpiresAt) return ftToken
-  const res = await fetch('https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire', {
+export async function getFranceTravailToken(scope = 'api_offresdemploiv2 o2dsoffre') {
+  const saved = ftTokens.get(scope)
+  if (saved && Date.now() < saved.expiresAt) return saved.token
+  const res = await fetch('https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%2Fpartenaire', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'client_credentials',
       client_id: env.FT_CLIENT_ID,
       client_secret: env.FT_CLIENT_SECRET,
-      scope: 'api_offresdemploiv2 o2dsoffre',
+      scope,
     }),
   })
-  if (!res.ok) throw new Error(`login failed (${res.status}), check the keys`)
+  if (!res.ok) {
+    const body = await res.text().catch(() => '')
+    // 400 / invalid_scope: this API isn't added to the app on francetravail.io (yet), e.g. the
+    // job offers API while France Travail approves it. Skip it quietly instead of showing an error.
+    if (res.status === 400 || /invalid_scope/i.test(body)) {
+      const err = new Error('this API is not enabled for the app yet')
+      err.quiet = true
+      throw err
+    }
+    throw new Error(`login failed (${res.status}), check the keys`)
+  }
   const json = await res.json()
-  ftToken = json.access_token
-  ftTokenExpiresAt = Date.now() + ((json.expires_in ?? 1400) - 60) * 1000
-  return ftToken
+  ftTokens.set(scope, { token: json.access_token, expiresAt: Date.now() + ((json.expires_in ?? 1400) - 60) * 1000 })
+  return json.access_token
 }
 
 // "Annuel de 30000.0 Euros à 35000.0 Euros sur 12.0 mois" -> [30000, 35000]
@@ -488,7 +499,8 @@ export async function searchAll(input) {
       // area: the city this job was found for, so the app can show only the jobs of the city you chose
       jobs.push(...r.value.map((job) => ({ ...forCountry(job, country), area: search.city })))
       sources.push(active[i].name)
-    } else {
+    } else if (!r.reason?.quiet) {
+      // Quiet failures (an API still waiting for approval) are not shown as errors
       errors.push(`${active[i].name}: ${r.reason?.message ?? 'failed'}`)
     }
   })

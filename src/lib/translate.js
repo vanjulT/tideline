@@ -90,6 +90,12 @@ export function toEnglish(query = '') {
   return result.count ? result.text : query.trim()
 }
 
+// French job sites (La Bonne Boîte): "web developer" -> "developpeur web".
+export function toFrench(query = '') {
+  const result = replaceAll(plain(query).trim(), EN_TO_FR)
+  return result.count ? result.text : query.trim()
+}
+
 // The query plus its translation, without duplicates.
 export function bothLanguages(query = '') {
   const other = translateQuery(query)

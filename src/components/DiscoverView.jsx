@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import JobDetail from './JobDetail.jsx'
 import LivePanel from './LivePanel.jsx'
+import HiringCompanies from './HiringCompanies.jsx'
 import { tideScore, PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { timeAgo } from '../lib/dates.js'
@@ -190,6 +191,8 @@ export default function DiscoverView({
         syncError={syncError}
         findJobsForCv={findJobsForCv}
       />
+
+      {data.search.countries.includes('fr') && <HiringCompanies search={data.search} />}
 
       {showTune && (
         <section className="card tune">
