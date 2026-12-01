@@ -1,12 +1,13 @@
-// GET /api/salary?keywords=développeur web&city=Nice
-// Salary spread for a job type, from Adzuna's histogram data (yearly salaries in euros).
-// Tries the city first, then all of France if the city has too few ads with a salary.
+// GET /api/salary?keywords=développeur web&city=Nice&country=fr
+// Salary spread for a job type, from Adzuna's histogram data (yearly salaries,
+// in euros for France and in rupees for India).
+// Tries the city first, then the whole country if the city has too few ads with a salary.
 import { handle, HttpError } from './_lib/db.js'
-import { bothLanguages } from '../src/lib/translate.js'
+import { bothLanguages, toEnglish } from '../src/lib/translate.js'
 
 const MIN_ADS = 8
 
-async function histogram(what, where) {
+async function histogram(what, where, country) {
   const params = new URLSearchParams({
     app_id: process.env.ADZUNA_APP_ID,
     app_key: process.env.ADZUNA_APP_KEY,
@@ -14,7 +15,7 @@ async function histogram(what, where) {
     'content-type': 'application/json',
   })
   if (where) params.set('where', where)
-  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/fr/histogram?${params}`)
+  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/histogram?${params}`)
   if (!res.ok) throw new Error(`Adzuna answered ${res.status}`)
   const json = await res.json()
   // Each key is the bottom of a salary band, each value the number of ads in that band.
@@ -39,13 +40,15 @@ export default handle(async (req, res) => {
   if (!process.env.ADZUNA_APP_ID || !process.env.ADZUNA_APP_KEY) {
     throw new HttpError(503, 'Salary data needs your Adzuna keys in Vercel.')
   }
+  const country = req.query.country === 'in' ? 'in' : 'fr'
+  const currency = country === 'in' ? 'INR' : 'EUR'
   const keywords = String(req.query.keywords ?? 'développeur').slice(0, 100)
-  const city = String(req.query.city ?? 'Nice').slice(0, 60)
-  const queries = bothLanguages(keywords)
+  const city = String(req.query.city ?? (country === 'in' ? 'Bengaluru' : 'Nice')).slice(0, 60)
+  const queries = country === 'in' ? [toEnglish(keywords)] : bothLanguages(keywords)
 
   // Pick the language that finds the most ads with a salary.
   const pickBest = async (where) => {
-    const lists = await Promise.allSettled(queries.map((q) => histogram(q, where)))
+    const lists = await Promise.allSettled(queries.map((q) => histogram(q, where, country)))
     let best = null
     lists.forEach((l, i) => {
       if (l.status !== 'fulfilled') return
@@ -58,14 +61,14 @@ export default handle(async (req, res) => {
   let result = await pickBest(city)
   let scope = 'city'
   if (!result || result.total < MIN_ADS) {
-    const france = await pickBest('')
-    if (france && france.total > (result?.total ?? 0)) {
-      result = france
-      scope = 'france'
+    const whole = await pickBest('')
+    if (whole && whole.total > (result?.total ?? 0)) {
+      result = whole
+      scope = 'country'
     }
   }
-  if (!result || !result.total) return res.status(200).json({ total: 0, keywords, city })
+  if (!result || !result.total) return res.status(200).json({ total: 0, keywords, city, country, currency })
 
   res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=3600')
-  return res.status(200).json({ ...result, scope, city, keywords })
+  return res.status(200).json({ ...result, scope, city, keywords, country, currency })
 })

@@ -66,6 +66,9 @@ export const FR = {
   '{a}–{b} k€/yr': '{a}–{b} k€/an',
   'up to {b} k€/yr': 'jusqu’à {b} k€/an',
   'from {a} k€/yr': 'à partir de {a} k€/an',
+  '₹{a}–{b} lakh/yr': '₹{a}–{b} lakh/an',
+  'up to ₹{b} lakh/yr': 'jusqu’à ₹{b} lakh/an',
+  'from ₹{a} lakh/yr': 'à partir de ₹{a} lakh/an',
   'Salary not given': 'Salaire non précisé',
 
   // Discover
@@ -107,6 +110,17 @@ export const FR = {
   'Search with my CV: {q}': 'Chercher avec mon CV : {q}',
   'Searches in English and French: “{a}” and “{b}”': 'Recherche en français et en anglais : « {a} » et « {b} »',
   'Searches in English and French': 'Recherche en français et en anglais',
+  'Jobs in India are searched in English: “{a}”': 'Les offres en Inde sont cherchées en anglais : « {a} »',
+  'Jobs in': 'Offres en',
+  Country: 'Pays',
+  France: 'France',
+  India: 'Inde',
+  Feeds: 'Sources',
+  'Job feeds': 'Sources d’offres',
+  'Click to hide {name} jobs': 'Cliquer pour masquer les offres {name}',
+  'Click to show {name} jobs': 'Cliquer pour afficher les offres {name}',
+  'Every feed is off. Turn one on to see and refresh jobs.':
+    'Toutes les sources sont coupées. Activez-en une pour voir et actualiser les offres.',
 
   // Job detail
   'Live offer via {source}': 'Offre en direct via {source}',
@@ -166,6 +180,8 @@ export const FR = {
   'Median {m} k€. Based on {n} ads with a salary': 'Médiane {m} k€. Calculé sur {n} annonces avec salaire',
   'around {city}.': 'autour de {city}.',
   'in all of France (too few around {city}).': 'dans toute la France (trop peu autour de {city}).',
+  'Median {m}. Based on {n} ads with a salary': 'Médiane {m}. Calculé sur {n} annonces avec salaire',
+  'in all of India (too few around {city}).': 'dans toute l’Inde (trop peu autour de {city}).',
   'Number of ads in each salary band': 'Nombre d’annonces par tranche de salaire',
   'Salary data from Adzuna.': 'Données de salaires : Adzuna.',
 

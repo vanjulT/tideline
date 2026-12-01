@@ -7,6 +7,7 @@ import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
 import { useT, plural } from '../lib/i18n.js'
 import { daysUntil } from '../lib/dates.js'
+import { countryOf, feedOf } from '../lib/liveJobs.js'
 
 // Soft colour pairs for company letter tiles (background, letter). Picked from the company name.
 const TILES = [
@@ -57,11 +58,21 @@ export default function DiscoverView({
   const [selectedId, setSelectedId] = useState(null)
   const [showTune, setShowTune] = useState(false)
 
+  // New jobs of the chosen country, without the feeds you turned off (jobs you added yourself always show)
+  const country = data.search.country === 'in' ? 'in' : 'fr'
+  const feedsOff = data.search.feedsOff ?? []
+  const inbox = useMemo(
+    () =>
+      data.jobs.filter(
+        (j) => j.stage === 'inbox' && countryOf(j) === country && !(feedOf(j) && feedsOff.includes(feedOf(j))),
+      ),
+    [data.jobs, country, feedsOff],
+  )
+
   const ranked = useMemo(() => {
     // The search box works in English and French too.
     const queries = search.trim() ? bothLanguages(search).map(plain) : []
-    return data.jobs
-      .filter((j) => j.stage === 'inbox')
+    return inbox
       .filter((j) => filter === 'all' || j.remote === filter)
       .filter((j) => {
         if (!queries.length) return true
@@ -70,7 +81,7 @@ export default function DiscoverView({
       })
       .map((j) => ({ job: j, ...tideScore(j, cvSkills, data.priorities) }))
       .sort((a, b) => b.score - a.score)
-  }, [data.jobs, data.priorities, cvSkills, filter, search])
+  }, [inbox, data.priorities, cvSkills, filter, search])
 
   const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
   const best = ranked[0]
@@ -127,7 +138,7 @@ export default function DiscoverView({
       <div className="stats-strip">
         <div className="strip-stat">
           <span><b>{t('New jobs')}</b><small>{t('To look at')}</small></span>
-          <strong>{count('inbox')}</strong>
+          <strong>{inbox.length}</strong>
         </div>
         <div className="strip-stat">
           <span><b>{t('Saved')}</b><small>{t('For later')}</small></span>
@@ -225,7 +236,7 @@ export default function DiscoverView({
                       <span className="tag">{t(REMOTE_LABEL[job.remote])}</span>
                       {job.contract && job.contract !== '—' && <span className="tag">{job.contract}</span>}
                       {(job.salaryMin || job.salaryMax) && (
-                        <span className="tag">{formatSalary(job.salaryMin, job.salaryMax, t)}</span>
+                        <span className="tag">{formatSalary(job.salaryMin, job.salaryMax, t, job.currency)}</span>
                       )}
                       <span className="tag tag-teal">
                         {t('{a}/{b} skills', { a: parts.details.matched.length, b: parts.details.jobSkills.length })}

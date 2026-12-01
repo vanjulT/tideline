@@ -7,8 +7,9 @@
 //   SmartRecruiters (public career boards of a few big employers) -> no key
 //   Arbeitnow (remote + Europe tech jobs)                         -> no key
 // The keys stay on the server and never reach the browser.
+// Two countries: France ("fr", the default) and India ("in"). Not every source has both.
 
-import { bothLanguages } from '../../src/lib/translate.js'
+import { bothLanguages, toEnglish } from '../../src/lib/translate.js'
 
 const env = process.env
 
@@ -27,8 +28,8 @@ function stripHtml(text = '') {
 
 function detectRemote(text = '') {
   const t = text.toLowerCase()
-  if (/100\s*%\s*t[ée]l[ée]travail|full[\s-]remote|totalement en t[ée]l[ée]travail/.test(t)) return 'remote'
-  if (/t[ée]l[ée]travail|remote|hybride/.test(t)) return 'hybrid'
+  if (/100\s*%\s*t[ée]l[ée]travail|full[\s-]remote|totalement en t[ée]l[ée]travail|permanent work from home/.test(t)) return 'remote'
+  if (/t[ée]l[ée]travail|remote|hybride|hybrid|work from home|\bwfh\b/.test(t)) return 'hybrid'
   return 'onsite'
 }
 
@@ -47,6 +48,20 @@ function parseLooseSalary(text = '') {
   const yearly = nums.map((n) => (monthly ? n * 12 : n)).filter((n) => n >= 10000 && n <= 300000)
   if (!yearly.length) return [null, null]
   return [Math.min(...yearly), Math.max(...yearly)]
+}
+
+// Indian salaries: "₹ 5,00,000 - 8,00,000 a year", "6-9 LPA", "45,000 per month" -> yearly rupees
+export function parseIndianSalary(text = '') {
+  const t = String(text).replace(/,/g, '')
+  const nums = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]))
+  if (!nums.length) return [null, null]
+  const inLakh = /lpa|lakh|lac/i.test(t)
+  const monthly = /month|mois|\bpm\b/i.test(t)
+  const yearly = nums
+    .map((n) => (inLakh ? n * 100000 : monthly ? n * 12 : n))
+    .filter((n) => n >= 100000 && n <= 20000000)
+  if (!yearly.length) return [null, null]
+  return [Math.round(Math.min(...yearly)), Math.round(Math.max(...yearly))]
 }
 
 // The free feeds do not really filter by keywords, so we do it ourselves.
@@ -177,7 +192,7 @@ export function normalizeAdzuna(o) {
   }
 }
 
-async function searchAdzuna({ keywords, city, distance }) {
+async function searchAdzuna({ keywords, city, distance, country }) {
   const params = new URLSearchParams({
     app_id: env.ADZUNA_APP_ID,
     app_key: env.ADZUNA_APP_KEY,
@@ -189,7 +204,7 @@ async function searchAdzuna({ keywords, city, distance }) {
     sort_by: 'date',
     'content-type': 'application/json',
   })
-  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/fr/search/1?${params}`)
+  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`)
   if (!res.ok) throw new Error(`answered ${res.status}`)
   const json = await res.json()
   return (json.results ?? []).map(normalizeAdzuna)
@@ -197,9 +212,9 @@ async function searchAdzuna({ keywords, city, distance }) {
 
 // ---------- Jooble ----------
 
-export function normalizeJooble(o) {
+export function normalizeJooble(o, country = 'fr') {
   const text = stripHtml(o.snippet)
-  const [salaryMin, salaryMax] = parseLooseSalary(o.salary)
+  const [salaryMin, salaryMax] = country === 'in' ? parseIndianSalary(o.salary) : parseLooseSalary(o.salary)
   const type = o.type ?? ''
   return {
     externalId: `jb-${o.id ?? o.link}`,
@@ -217,20 +232,36 @@ export function normalizeJooble(o) {
   }
 }
 
-async function searchJooble({ keywords, city }) {
+async function searchJooble({ keywords, city, country }) {
   const res = await fetch(`https://jooble.org/api/${env.JOOBLE_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keywords, location: `${city}, France`, page: '1' }),
+    body: JSON.stringify({ keywords, location: `${city}, ${country === 'in' ? 'India' : 'France'}`, page: '1' }),
   })
   if (!res.ok) throw new Error(`answered ${res.status}`)
   const json = await res.json()
-  return (json.jobs ?? []).map(normalizeJooble)
+  return (json.jobs ?? []).map((o) => normalizeJooble(o, country))
 }
 
 // ---------- SmartRecruiters (no key) ----------
-// Public career boards of employers hiring in France. Add more company ids here.
+// Public career boards of employers hiring in each country. Add more company ids here.
+// (Indian boards checked on 1 Dec 2026: each one had tech jobs in India.)
+const BOARDS_BY_COUNTRY = {
+  fr: ['AccorHotel', 'Believe', 'Devoteam', 'EgisGroup', 'Eurofins', 'GroupementMousquetaires', 'Talan', 'VeoliaEnvironnementSA'],
+  in: ['BoschGroup', 'ServiceNow', 'Freshworks', 'Experian', 'NielsenIQ', 'Eurofins', 'EgisGroup', 'VeoliaEnvironnementSA', 'WesternDigital', 'Ubisoft2', 'Continental', 'Swiggy', 'AccorHotel'],
+}
+
+// The name shown for each board
 const SMART_BOARDS = {
+  BoschGroup: 'Bosch',
+  ServiceNow: 'ServiceNow',
+  Freshworks: 'Freshworks',
+  Experian: 'Experian',
+  NielsenIQ: 'NielsenIQ',
+  WesternDigital: 'Western Digital',
+  Ubisoft2: 'Ubisoft',
+  Continental: 'Continental',
+  Swiggy: 'Swiggy',
   AccorHotel: 'Accor',
   Believe: 'Believe',
   Devoteam: 'Devoteam',
@@ -261,19 +292,19 @@ export function normalizeSmartRecruiters(board, o) {
   }
 }
 
-async function searchSmartRecruiters({ keywords }) {
+async function searchSmartRecruiters({ keywords, country }) {
   const matches = keywordFilter(keywords)
-  const boards = Object.keys(SMART_BOARDS)
+  const boards = BOARDS_BY_COUNTRY[country]
   const lists = await Promise.allSettled(
     boards.map(async (board) => {
-      const params = new URLSearchParams({ country: 'fr', q: keywords, limit: '50', destination: 'PUBLIC' })
+      const params = new URLSearchParams({ country, q: keywords, limit: '50', destination: 'PUBLIC' })
       const res = await fetch(`https://api.smartrecruiters.com/v1/companies/${board}/postings?${params}`, {
         headers: { Accept: 'application/json' },
       })
       if (!res.ok) throw new Error(`${board} answered ${res.status}`)
       const json = await res.json()
       return (json.content ?? [])
-        .filter((o) => String(o.location?.country ?? '').toLowerCase() === 'fr')
+        .filter((o) => String(o.location?.country ?? '').toLowerCase() === country)
         .filter((o) => matches(`${o.name} ${o.function?.label ?? ''}`))
         .map((o) => normalizeSmartRecruiters(board, o))
     }),
@@ -327,13 +358,30 @@ async function searchArbeitnow({ keywords }) {
 
 // perQuery: the source is asked once per language (English and French).
 // Arbeitnow has no real search, so it is fetched once and filtered with both languages.
+// id: the start of each job's externalId, also used to turn a feed off (?skip=jb,an).
+// countries: where the source has jobs.
 const SOURCES = [
-  { name: 'France Travail', ready: () => env.FT_CLIENT_ID && env.FT_CLIENT_SECRET, search: searchFranceTravail, perQuery: true },
-  { name: 'Adzuna', ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna, perQuery: true },
-  { name: 'Jooble', ready: () => env.JOOBLE_KEY, search: searchJooble, perQuery: true },
-  { name: 'Career boards', ready: () => true, search: searchSmartRecruiters, perQuery: true },
-  { name: 'Arbeitnow', ready: () => true, search: searchArbeitnow, perQuery: false },
+  { id: 'ft', name: 'France Travail', countries: ['fr'], ready: () => env.FT_CLIENT_ID && env.FT_CLIENT_SECRET, search: searchFranceTravail, perQuery: true },
+  { id: 'az', name: 'Adzuna', countries: ['fr', 'in'], ready: () => env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY, search: searchAdzuna, perQuery: true },
+  { id: 'jb', name: 'Jooble', countries: ['fr', 'in'], ready: () => env.JOOBLE_KEY, search: searchJooble, perQuery: true },
+  { id: 'sr', name: 'Career boards', countries: ['fr', 'in'], ready: () => true, search: searchSmartRecruiters, perQuery: true },
+  { id: 'an', name: 'Arbeitnow', countries: ['fr'], ready: () => true, search: searchArbeitnow, perQuery: false },
 ]
+
+// French contract names, said the Indian way
+const INDIA_CONTRACTS = { CDI: 'Full-time', CDD: 'Contract', Stage: 'Internship', Alternance: 'Apprenticeship' }
+
+// Adds the country and currency to every job, and fixes French words for jobs in India
+function forCountry(job, country) {
+  if (country !== 'in') return { ...job, country: 'fr', currency: 'EUR' }
+  return {
+    ...job,
+    country: 'in',
+    currency: 'INR',
+    contract: INDIA_CONTRACTS[job.contract] ?? job.contract,
+    location: job.location === 'France' ? 'India' : job.location,
+  }
+}
 
 async function runSource(source, search, queries) {
   if (!source.perQuery) return source.search({ ...search, keywords: queries.join(' ') })
@@ -357,20 +405,25 @@ function removeDuplicates(jobs) {
 }
 
 
-export function activeSources() {
-  return SOURCES.filter((s) => s.ready())
+export function activeSources(country = 'fr') {
+  return SOURCES.filter((s) => s.ready() && s.countries.includes(country))
 }
 
-// Searches every active source in English and French. One failing source does not stop the others.
+// Searches every active source of the country. One failing source does not stop the others.
+// France: in English and French. India: in English only (jobs there are written in English).
+// input.skip: feeds the user turned off, as ids ("jb,an") or as a list.
 export async function searchAll(input) {
-  const active = activeSources()
+  const country = input.country === 'in' ? 'in' : 'fr'
+  const skip = new Set(Array.isArray(input.skip) ? input.skip : String(input.skip ?? '').split(',').filter(Boolean))
+  const active = activeSources(country).filter((s) => !skip.has(s.id))
   const search = {
+    country,
     keywords: String(input.keywords ?? 'développeur').slice(0, 100),
     commune: /^\d[\dAB]\d{3}$/.test(String(input.commune)) ? String(input.commune) : '06088',
-    city: String(input.city ?? 'Nice').slice(0, 60),
+    city: String(input.city ?? (country === 'in' ? 'Bengaluru' : 'Nice')).slice(0, 60),
     distance: Math.min(100, Math.max(0, Number(input.distance ?? 30) || 0)),
   }
-  const queries = bothLanguages(search.keywords)
+  const queries = country === 'in' ? [toEnglish(search.keywords)] : bothLanguages(search.keywords)
   const results = await Promise.allSettled(active.map((s) => runSource(s, search, queries)))
 
   const jobs = []
@@ -378,11 +431,11 @@ export async function searchAll(input) {
   const errors = []
   results.forEach((r, i) => {
     if (r.status === 'fulfilled') {
-      jobs.push(...r.value)
+      jobs.push(...r.value.map((job) => forCountry(job, country)))
       sources.push(active[i].name)
     } else {
       errors.push(`${active[i].name}: ${r.reason?.message ?? 'failed'}`)
     }
   })
-  return { jobs: removeDuplicates(jobs), sources, errors, queries }
+  return { jobs: removeDuplicates(jobs), sources, errors, queries, country }
 }

@@ -17,11 +17,15 @@ export const PRIORITY_LABELS = {
 
 const REMOTE_VALUE = { remote: 1, hybrid: 0.65, onsite: 0.2 }
 
+// What counts as a low and a good yearly salary for a junior to mid developer, per currency
+const SALARY_RANGE = { EUR: [22000, 55000], INR: [300000, 1800000] }
+
 // Each part gives a number from 0 to 1.
 export function scoreParts(job, cvSkills) {
   const match = matchJob(cvSkills, job)
   const top = job.salaryMax || job.salaryMin || 0
-  const salary = top ? Math.min(1, Math.max(0, (top - 22000) / (55000 - 22000))) : 0.4
+  const [low, high] = SALARY_RANGE[job.currency] ?? SALARY_RANGE.EUR
+  const salary = top ? Math.min(1, Math.max(0, (top - low) / (high - low))) : 0.4
   const remote = REMOTE_VALUE[job.remote] ?? 0.3
   const freshness = Math.max(0, 1 - daysSince(job.postedAt) / 30)
   return { match: match.ratio, salary, remote, freshness, details: match }

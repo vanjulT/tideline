@@ -21,7 +21,7 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
             {job.contract && job.contract !== '—' && <span>{job.contract}</span>}
           </div>
           {job.salaryMin || job.salaryMax ? (
-            <p className="salary">{formatSalary(job.salaryMin, job.salaryMax, t)}</p>
+            <p className="salary">{formatSalary(job.salaryMin, job.salaryMax, t, job.currency)}</p>
           ) : (
             <p className="muted small">{t('Salary not given')}</p>
           )}

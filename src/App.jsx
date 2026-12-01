@@ -21,7 +21,12 @@ import { useCloudSync } from './lib/useCloudSync.js'
 
 // Older saved data (or data from your account) may miss newer settings: fill them in.
 function prepare(saved) {
-  return { search: { ...DEFAULT_SEARCH }, lastSync: null, alerts: { enabled: false, email: '' }, ...saved }
+  return {
+    lastSync: null,
+    alerts: { enabled: false, email: '' },
+    ...saved,
+    search: { ...DEFAULT_SEARCH, ...saved?.search },
+  }
 }
 
 function startData() {

@@ -84,6 +84,12 @@ export function translateQuery(query = '') {
   return best.text
 }
 
+// Jobs in India are written in English: "développeur web" -> "web developer".
+export function toEnglish(query = '') {
+  const result = replaceAll(plain(query).trim(), FR_TO_EN)
+  return result.count ? result.text : query.trim()
+}
+
 // The query plus its translation, without duplicates.
 export function bothLanguages(query = '') {
   const other = translateQuery(query)

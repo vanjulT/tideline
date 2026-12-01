@@ -251,6 +251,15 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .live-form { display: grid; grid-template-columns: 1fr 230px 110px auto; gap: 8px; }
 .live .link-btn { margin-top: 12px; }
 .live-lang { margin-top: 10px; }
+.live-country, .live-feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.live-country { margin-bottom: 12px; }
+.live-feeds { margin-top: 12px; }
+.feed-chip { display: inline-flex; align-items: center; gap: 8px; }
+.feed-switch { position: relative; width: 24px; height: 14px; border-radius: 7px; background: var(--line); transition: background 0.15s; }
+.feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform 0.15s; }
+.feed-chip.on .feed-switch { background: var(--signal); }
+.feed-chip.on .feed-switch::after { transform: translateX(10px); }
+.feed-count { font-variant-numeric: tabular-nums; opacity: 0.7; }
 .live-error { margin-top: 10px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--low) 40%, transparent); border-radius: 4px; background: var(--low-surface); color: var(--low); }
 
 /* Discover: list and detail */
