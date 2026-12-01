@@ -2,7 +2,17 @@
 // Live job offers for a search. The real work is in api/_lib/sources.js.
 import { activeSources, searchAll } from './_lib/sources.js'
 
+// Other sites allowed to use this API from the browser (CORS).
+// JobTrail (Milestone 3) shows Tideline's live jobs on its Explore page.
+const ALLOWED_ORIGINS = ['https://jobtrail-snowy.vercel.app', 'http://localhost:5173', 'http://localhost:4173']
+
 export default async function handler(req, res) {
+  const origin = req.headers?.origin
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Vary', 'Origin')
+  }
+
   if (!activeSources().length) {
     return res.status(503).json({
       error: 'Live jobs are not set up yet: add your API keys in Vercel → Settings → Environment Variables.',
