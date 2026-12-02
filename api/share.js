@@ -2,8 +2,8 @@
 // POST /api/share  { job }  ->  { id }       saves a copy of the job (public data only)
 // GET  /api/share?id=k3x9a2  ->  { job }      reads it back
 // Copies are deleted by MongoDB after 90 days.
-import { randomBytes } from 'node:crypto'
 import { getDb, handle, HttpError } from './_lib/db.js'
+import { shareId } from '../src/lib/shareId.js'
 
 const DAYS_KEPT = 90
 let indexReady = false
@@ -50,12 +50,14 @@ export default handle(async (req, res) => {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {}
     const job = publicJob(body.job)
     if (!job.url) throw new HttpError(400, 'Only jobs with an original ad can be shared.')
-    // The same ad shared twice gets the same link
-    const existing = await col.findOne({ 'job.url': job.url })
-    if (existing) return res.status(200).json({ id: existing._id })
-    const id = randomBytes(6).toString('base64url').slice(0, 8)
-    await col.insertOne({ _id: id, job, createdAt: new Date(), expiresAt: new Date(Date.now() + DAYS_KEPT * 86400000) })
-    return res.status(201).json({ id })
+    // Same code as the browser made: the link it already copied now works
+    const id = shareId(job.url)
+    await col.updateOne(
+      { _id: id },
+      { $set: { job, expiresAt: new Date(Date.now() + DAYS_KEPT * 86400000) }, $setOnInsert: { createdAt: new Date() } },
+      { upsert: true },
+    )
+    return res.status(200).json({ id })
   }
 
   if (req.method === 'GET') {
