@@ -233,7 +233,8 @@ export default function DiscoverView({
       window.removeEventListener('keydown', onKey)
     }
   }, [sheetOpen, isPhone])
-  const best = ranked[0]
+  // The yellow card: the job with your highest score (the list itself puts exact titles first)
+  const best = ranked.reduce((top, r) => (r.tier < 3 && (!top || r.score > top.score) ? r : top), null)
   const count = (stage) => data.jobs.filter((j) => j.stage === stage).length
   const dueCount = data.jobs.filter((j) => j.followUpAt && daysUntil(j.followUpAt) <= 0).length
 

@@ -55,7 +55,10 @@ export function matchJob(cvSkills, job) {
   const matched = jobSkills.filter((s) => cvSet.has(s))
   const missing = jobSkills.filter((s) => !cvSet.has(s))
   // No known skills in the ad: often just a short ad, so we can't tell. It scores low, not zero.
-  // Ads that name only 1 or 2 skills can't reach 100%: we count at least 3, so "1 of 1" scores like "1 of 3".
-  const ratio = jobSkills.length ? matched.length / Math.max(jobSkills.length, 3) : 0.25
+  // Ads often list many tools and nobody has them all: having about 60% of them counts as a full
+  // match (5 of 8 → 100%). Ads that name only 1 or 2 skills can't reach 100% on their own: we
+  // need at least 3, so "1 of 1" scores like "1 of 3".
+  const needed = Math.max(3, Math.ceil(jobSkills.length * 0.6))
+  const ratio = jobSkills.length ? Math.min(1, matched.length / needed) : 0.25
   return { jobSkills, matched, missing, ratio }
 }
