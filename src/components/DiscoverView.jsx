@@ -218,7 +218,7 @@ export default function DiscoverView({
       <div className="toolbar">
         <input
           className="input search"
-          placeholder={t('Search title, company, city…')}
+          placeholder={t('Filter these jobs: title, company, city…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -249,7 +249,24 @@ export default function DiscoverView({
       )}
 
       {ranked.length === 0 ? (
-        inbox.length > 0 && activeFilters > 0 ? (
+        search.trim() ? (
+          // The box above only filters the jobs already here. Offer a real live search for the same words.
+          <div className="empty card">
+            <p>{t('None of the jobs here match “{q}”. This box only filters the jobs already in your list.', { q: search.trim() })}</p>
+            <button
+              className="btn btn-teal"
+              disabled={syncing}
+              onClick={() => {
+                const keywords = search.trim()
+                setData((d) => ({ ...d, search: { ...d.search, keywords } }))
+                setSearch('')
+                refreshLive(false, { ...data.search, keywords })
+              }}
+            >
+              {t('Search live jobs for “{q}”', { q: search.trim() })}
+            </button>
+          </div>
+        ) : inbox.length > 0 && activeFilters > 0 ? (
           <div className="empty card">
             <p>{t('No job matches your filters. Loosen one of them to see more.')}</p>
             <button className="btn" onClick={() => setData((d) => ({ ...d, filters: { ...DEFAULT_FILTERS } }))}>
