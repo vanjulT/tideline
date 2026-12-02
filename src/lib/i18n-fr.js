@@ -33,6 +33,7 @@ export const FR = {
   'Up to {n} countries at a time, to stay within the free job-site limits.': '{n} pays maximum à la fois, pour rester dans les limites gratuites des sites d’emploi.',
   'Whole country': 'Tout le pays',
   Where: 'Où',
+  'Upload your CV above, or paste its text here. Tideline uses it to rank jobs for you.': 'Importez votre CV ci-dessus, ou collez son texte ici. Tideline s’en sert pour classer les offres.',
   'Filter these jobs: title, company, city…': 'Filtrer ces offres : poste, entreprise, ville…',
   'None of the jobs here match “{q}”. This box only filters the jobs already in your list.': 'Aucune offre de votre liste ne correspond à « {q} ». Ce champ filtre seulement les offres déjà présentes.',
   'Search live jobs for “{q}”': 'Chercher des offres en direct pour « {q} »',

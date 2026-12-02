@@ -451,6 +451,102 @@ async function searchArbeitnow({ keywords, country }) {
     .map(normalizeArbeitnow)
 }
 
+
+// ---------- Remote jobs: Jobicy and Himalayas (no key) ----------
+// Fully remote jobs that people living in the chosen country may apply to.
+// Their terms: show them as theirs ("via Jobicy" / "via Himalayas" on every job) and send people
+// to the job page they give us (url). Answers are kept for 30 minutes to stay gentle with them.
+const remoteCache = new Map()
+const REMOTE_TTL = 30 * 60 * 1000
+
+async function getJsonCached(url) {
+  const saved = remoteCache.get(url)
+  if (saved && Date.now() - saved.at < REMOTE_TTL) return saved.json
+  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Tideline (https://www.tideline.fr)' }, signal: AbortSignal.timeout(10000) })
+  if (res.status === 429) {
+    const err = new Error('busy, try again later')
+    err.quiet = true
+    throw err
+  }
+  if (!res.ok) throw new Error(`answered ${res.status}`)
+  const json = await res.json()
+  remoteCache.set(url, { at: Date.now(), json })
+  if (remoteCache.size > 300) remoteCache.delete(remoteCache.keys().next().value)
+  return json
+}
+
+// "développeur developer" -> "developer": both sites search in English
+function englishKeywords(keywords) {
+  const words = toEnglish(keywords).split(/\s+/).filter(Boolean)
+  return [...new Set(words)].join(' ').slice(0, 80) || 'developer'
+}
+
+// Salaries in another currency, or per hour/month, would show wrong amounts: leave them out
+function yearlySalary(min, max, currency, period, country) {
+  if (!min && !max) return [null, null]
+  if (currency !== COUNTRY_INFO[country].currency) return [null, null]
+  if (period && !/year|annual/i.test(period)) return [null, null]
+  return [Number(min) || null, Number(max) || null]
+}
+
+const JOBICY_GEO = { fr: 'france', gb: 'uk', de: 'germany', nl: 'netherlands', be: 'belgium', ch: 'switzerland', es: 'spain', it: 'italy', in: 'anywhere' }
+
+export function normalizeJobicy(o, country = 'fr') {
+  const [salaryMin, salaryMax] = yearlySalary(o.salaryMin, o.salaryMax, o.salaryCurrency, o.salaryPeriod, country)
+  return {
+    externalId: `jy-${o.id}`,
+    source: 'Jobicy',
+    title: stripHtml(o.jobTitle) || 'Job offer',
+    company: o.companyName || 'Company not given',
+    location: `Remote (${o.jobGeo || 'Anywhere'})`.replace(/\s*,\s*/g, ', '),
+    remote: 'remote',
+    contract: [].concat(o.jobType ?? []).join(', ') || '—',
+    salaryMin,
+    salaryMax,
+    description: stripHtml(o.jobExcerpt || o.jobDescription || '').slice(0, 1200),
+    url: o.url,
+    postedAt: o.pubDate ?? new Date().toISOString(),
+  }
+}
+
+async function searchJobicy({ keywords, country }) {
+  const params = new URLSearchParams({ count: '50', tag: englishKeywords(keywords), geo: JOBICY_GEO[country] ?? 'anywhere' })
+  const json = await getJsonCached(`https://jobicy.com/api/v2/remote-jobs?${params}`)
+  return (json.jobs ?? []).map((o) => normalizeJobicy(o, country))
+}
+
+export function normalizeHimalayas(o, country = 'fr') {
+  const [salaryMin, salaryMax] = yearlySalary(o.minSalary, o.maxSalary, o.currency, o.salaryPeriod, country)
+  const places = o.locationRestrictions ?? []
+  const toDate = (v) => (typeof v === 'number' ? new Date(v * 1000).toISOString() : v)
+  return {
+    externalId: `hm-${o.guid ?? o.applicationLink}`,
+    source: 'Himalayas',
+    title: stripHtml(o.title) || 'Job offer',
+    company: o.companyName || 'Company not given',
+    location: places.length && places.length <= 3 ? `Remote (${places.join(', ')})` : 'Remote',
+    remote: 'remote',
+    contract: o.employmentType || '—',
+    salaryMin,
+    salaryMax,
+    description: stripHtml(o.excerpt || o.description || '').slice(0, 1200),
+    // Their terms: every Apply must use the applicationLink they give
+    url: o.applicationLink || o.guid,
+    postedAt: toDate(o.pubDate) ?? new Date().toISOString(),
+    expiresAt: toDate(o.expiryDate) ?? null,
+  }
+}
+
+async function searchHimalayas({ keywords, country }) {
+  const params = new URLSearchParams({ q: englishKeywords(keywords), country: country.toUpperCase(), sort: 'recent' })
+  const json = await getJsonCached(`https://himalayas.app/jobs/api/search?${params}`)
+  const now = Date.now()
+  return (json.jobs ?? [])
+    .map((o) => normalizeHimalayas(o, country))
+    // Their terms: don't show jobs that have expired
+    .filter((j) => !j.expiresAt || new Date(j.expiresAt).getTime() > now)
+}
+
 // ---------- the endpoint ----------
 
 // perQuery: the source is asked once per language (English and French).
@@ -477,6 +573,8 @@ const SOURCES = [
   { id: 'jb', name: 'Jooble', countries: ALL, ready: () => env.JOOBLE_KEY, search: searchJooble, perQuery: true },
   { id: 'sr', name: 'Career boards', countries: ALL, ready: () => true, search: searchSmartRecruiters, perQuery: true },
   { id: 'an', name: 'Arbeitnow', countries: ['fr', 'de'], ready: () => true, search: searchArbeitnow, perQuery: false },
+  { id: 'jy', name: 'Jobicy', countries: ALL, ready: () => true, search: searchJobicy, perQuery: false },
+  { id: 'hm', name: 'Himalayas', countries: ALL, ready: () => true, search: searchHimalayas, perQuery: false },
 ]
 
 // French contract names, said in English for jobs outside France

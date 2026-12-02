@@ -117,7 +117,8 @@ const OLD_SAMPLE_PITCH = 'I bring years of client-facing experience and a fresh,
 export function replaceOldSample(profile = {}) {
   return {
     ...profile,
-    cvText: profile.cvText === OLD_SAMPLE_CV ? SAMPLE_CV : profile.cvText ?? '',
+    // The CV always starts empty: example CVs saved earlier are removed
+    cvText: profile.cvText === OLD_SAMPLE_CV || profile.cvText === SAMPLE_CV ? '' : profile.cvText ?? '',
     pitch: profile.pitch === OLD_SAMPLE_PITCH ? '' : profile.pitch ?? '',
   }
 }
@@ -162,7 +163,7 @@ export function makeSampleData() {
     profile: {
       name: '',
       pitch: '',
-      cvText: SAMPLE_CV,
+      cvText: '',
     },
     priorities: { ...DEFAULT_PRIORITIES },
     letters: {},

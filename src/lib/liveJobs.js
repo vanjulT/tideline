@@ -43,6 +43,8 @@ export const FEEDS = [
   { id: 'jb', name: 'Jooble', countries: COUNTRY_CODES },
   { id: 'sr', name: 'Career boards', countries: COUNTRY_CODES },
   { id: 'an', name: 'Arbeitnow', countries: ['fr', 'de'] },
+  { id: 'jy', name: 'Jobicy', countries: COUNTRY_CODES },
+  { id: 'hm', name: 'Himalayas', countries: COUNTRY_CODES },
 ]
 
 // Which feed a job came from (jobs you added yourself have none)

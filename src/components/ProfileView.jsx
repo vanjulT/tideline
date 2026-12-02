@@ -1,4 +1,3 @@
-import { SAMPLE_CV } from '../data/sampleData.js'
 import { useRef, useState } from 'react'
 import { downloadJson } from '../lib/storage.js'
 import { ACCEPTED, readCvFile } from '../lib/cvReader.js'
@@ -109,12 +108,14 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
               placeholder={t('For example: I bring years of customer service and a fresh start in web development.')}
             />
           </label>
-          {data.profile.cvText === SAMPLE_CV && (
-            <p className="cv-message small bad">{t('This is an example CV of a made-up person. Upload your CV above, or paste it here.')}</p>
-          )}
           <label className="field">
             <span>{data.profile.cvFileName ? t('CV text (from {file}). You can edit it.', { file: data.profile.cvFileName }) : t('CV text. You can edit it.')}</span>
-            <textarea className="input cv" value={data.profile.cvText} onChange={(e) => setProfile('cvText', e.target.value)} />
+            <textarea
+              className="input cv"
+              value={data.profile.cvText}
+              onChange={(e) => setProfile('cvText', e.target.value)}
+              placeholder={t('Upload your CV above, or paste its text here. Tideline uses it to rank jobs for you.')}
+            />
           </label>
         </section>
 
