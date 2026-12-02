@@ -91,7 +91,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
             {t('updated {when}', { when: minutesAgo(data.lastSync, t) })}
           </span>
         </div>
-        <label className="toggle small">
+        <label className="toggle small auto-head">
           <input type="checkbox" checked={search.auto} onChange={(e) => setSearch('auto', e.target.checked)} />
           {t('Auto-refresh every 30 min')}
         </label>
@@ -217,6 +217,10 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
         {moreOpen ? t('Hide feeds and options') : t('Feeds and options')}
       </button>
       <div className={`live-more ${moreOpen ? 'open' : ''}`}>
+        <label className="toggle small auto-more">
+          <input type="checkbox" checked={search.auto} onChange={(e) => setSearch('auto', e.target.checked)} />
+          {t('Auto-refresh every 30 min')}
+        </label>
 
       {/* Turn each job feed on or off. Off: its jobs are hidden and it is skipped on the next refresh. */}
       <div className="live-feeds" role="group" aria-label={t('Job feeds')}>

@@ -8,10 +8,11 @@ import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
 import { useT, plural } from '../lib/i18n.js'
 import { daysUntil } from '../lib/dates.js'
-import { COUNTRIES, cityOf, countryOf, feedOf, inChosenPlace } from '../lib/liveJobs.js'
+import { CITIES, COUNTRIES, cityOf, countryOf, feedOf, inChosenPlace } from '../lib/liveJobs.js'
 import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 import { isExampleJob } from '../data/sampleData.js'
+import { isNearCity } from '../lib/places.js'
 
 // Phones and small tablets: the job opens full screen instead of below the list
 const PHONE_QUERY = '(max-width: 980px)'
@@ -57,7 +58,17 @@ const FILTERS = [
   { id: 'near', label: 'Near {city}' },
   { id: 'remote', label: 'Remote' },
 ]
-const keepJob = (filter, job) => filter === 'all' || (filter === 'remote' ? job.remote === 'remote' : job.remote !== 'remote')
+// "Near": not fully remote AND the job's own address is near the chosen city. A job found while
+// searching Nice can still say "Lille" or just "France": those only show under "All".
+function keepJob(filter, job, search) {
+  if (filter === 'all') return true
+  if (filter === 'remote') return job.remote === 'remote'
+  if (job.remote === 'remote') return false
+  const country = countryOf(job)
+  const city = cityOf(search, country)
+  if (!city) return true // whole country chosen
+  return isNearCity(job.location, city, country) && !/remote|t[ée]l[ée]travail/i.test(job.location ?? '')
+}
 
 export default function DiscoverView({
   data,
@@ -74,7 +85,8 @@ export default function DiscoverView({
   onAddCv,
 }) {
   const t = useT()
-  const [filter, setFilter] = useState('all')
+  // Starts on the jobs near you; Remote and All are one tap away
+  const [filter, setFilter] = useState('near')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [showTune, setShowTune] = useState(false)
@@ -94,13 +106,18 @@ export default function DiscoverView({
   const activeFilters = countActive(filters)
   const showCountry = countries.length > 1
   // "Near Nice"; with several countries, or a whole country, just "Near me"
-  const nearCity = countries.length === 1 ? cityOf(data.search, countries[0]) : ''
+  const nearCity =
+    countries.length !== 1
+      ? ''
+      : countries[0] === 'fr'
+        ? (CITIES.find((c) => c.code === data.search.commune)?.name ?? 'Nice').replace(/\s*\(.*\)/, '')
+        : cityOf(data.search, countries[0])
 
   const ranked = useMemo(() => {
     // The search box works in English and French too.
     const queries = search.trim() ? bothLanguages(search).map(plain) : []
     return inbox
-      .filter((j) => keepJob(filter, j))
+      .filter((j) => keepJob(filter, j, data.search))
       .filter((j) => passesFilters(j, filters))
       .filter((j) => {
         if (!queries.length) return true
@@ -140,7 +157,10 @@ export default function DiscoverView({
   // Phone: the open job is a full-screen page. The phone's Back button closes it, and the
   // list stays where you left it.
   const listScroll = useRef(0)
+  const sheetRef = useRef(null)
+  const lastJobId = useRef(null)
   function openJob(id) {
+    lastJobId.current = id
     if (isPhone) {
       listScroll.current = window.scrollY
       if (!window.history.state?.tidelineJob) window.history.pushState({ tidelineJob: true }, '')
@@ -161,10 +181,28 @@ export default function DiscoverView({
       // Closed (or the job left the list after "I applied"): drop our history step and go back to the same spot
       if (isPhone && window.history.state?.tidelineJob) window.history.back()
       if (isPhone && listScroll.current) window.scrollTo(0, listScroll.current)
+      // Keyboard: back on the job you had opened
+      if (isPhone && lastJobId.current) document.querySelector(`[data-job-id="${lastJobId.current}"]`)?.focus({ preventScroll: true })
       return
     }
     document.documentElement.classList.add('sheet-open')
-    const onKey = (e) => e.key === 'Escape' && closeJob()
+    // Keyboard: start on "Back to jobs", and keep Tab inside the job page until it closes
+    sheetRef.current?.querySelector('button, a')?.focus()
+    const onKey = (e) => {
+      if (e.key === 'Escape') return closeJob()
+      if (e.key !== 'Tab' || !sheetRef.current) return
+      const items = [...sheetRef.current.querySelectorAll('button, a[href], input, select, textarea')].filter((el) => !el.disabled)
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && (document.activeElement === first || !sheetRef.current.contains(document.activeElement))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (document.activeElement === last || !sheetRef.current.contains(document.activeElement))) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     window.addEventListener('keydown', onKey)
     return () => {
       document.documentElement.classList.remove('sheet-open')
@@ -359,6 +397,11 @@ export default function DiscoverView({
               {t('Search live jobs for “{q}”', { q: search.trim() })}
             </button>
           </div>
+        ) : filter !== 'all' && inbox.length > 0 ? (
+          <div className="empty card">
+            <p>{filter === 'near' ? t('No new job near {city} right now. Remote jobs and jobs elsewhere are under “All”.', { city: nearCity || t('you') }) : t('No remote job right now.')}</p>
+            <button className="btn" onClick={() => setFilter('all')}>{t('Show all jobs')}</button>
+          </div>
         ) : inbox.length > 0 && activeFilters > 0 ? (
           <div className="empty card">
             <p>{t('No job matches your filters. Loosen one of them to see more.')}</p>
@@ -396,6 +439,7 @@ export default function DiscoverView({
               <li key={job.id}>
                 <button
                   className={`job-row ${selected?.job.id === job.id ? 'selected' : ''}`}
+                  data-job-id={job.id}
                   onClick={() => openJob(job.id)}
                 >
                   <CompanyTile name={job.company} />
@@ -456,7 +500,7 @@ export default function DiscoverView({
 
           {sheetOpen && (
             // Phone: the job on its own full-screen page
-            <div className="job-sheet" role="dialog" aria-modal="true" aria-label={selected.job.title}>
+            <div className="job-sheet" role="dialog" aria-modal="true" aria-label={selected.job.title} ref={sheetRef}>
               <div className="job-sheet-bar">
                 <button className="btn" onClick={closeJob}>← {t('Back to jobs')}</button>
                 {selected.job.url && (

@@ -292,6 +292,7 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .live-country { margin-bottom: 12px; }
 .live-feeds { margin-top: 12px; }
 .live-more-toggle { display: none; margin-top: 10px; }
+.auto-more { display: none; }
 .feed-chip { display: inline-flex; align-items: center; gap: 8px; }
 .feed-switch { position: relative; width: 24px; height: 14px; border-radius: 7px; background: var(--line); transition: background 0.15s; }
 .feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform 0.15s; }
@@ -527,12 +528,16 @@ svg.week-chart { height: auto; }
   .discover-view .hero-text { order: 1; margin-bottom: 18px; }
   .discover-view .tune { order: 2; }
   .discover-view .live { order: 3; }
-  .discover-view .match-ticket { order: 4; min-height: 0; margin-bottom: 16px; }
-  .discover-view .example-note { order: 5; }
-  .discover-view .toolbar { order: 6; }
-  .discover-view .refine { order: 7; }
-  .discover-view .discover, .discover-view .empty { order: 8; }
+  .discover-view .toolbar { order: 4; }
+  .discover-view .refine { order: 5; }
+  .discover-view .discover, .discover-view .empty { order: 6; }
+  .discover-view .match-ticket { order: 7; min-height: 0; margin: 18px 0 0; }
+  .discover-view .example-note { order: 8; margin-top: 14px; }
   .discover-view .hiring { order: 9; margin-top: 18px; }
+  .discover-view .hero-sub, .discover-view .hero-actions .btn:last-child { display: none; }
+  .discover-view .hero-text { margin-bottom: 12px; }
+  .live-title .muted, .auto-head { display: none; }
+  .auto-more { display: flex; margin-top: 10px; }
   .discover-view .stats-strip { display: none; }
   .discover-view h1.display { font-size: clamp(2.6rem, 12vw, 3.4rem); }
   .live-more-toggle { display: inline-block; }
