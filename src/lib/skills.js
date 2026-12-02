@@ -9,7 +9,7 @@ export const SKILLS = [
   ['Node.js', ['node', 'node.js', 'nodejs']],
   ['Express', ['express', 'express.js']],
   ['MongoDB', ['mongodb', 'mongo', 'mongoose']],
-  ['SQL', ['sql', 'postgresql', 'postgres', 'mysql']],
+  ['SQL', ['sql', 'postgresql', 'postgres', 'mysql', 'base de données', 'bases de données', 'base de donnees', 'bases de donnees']],
   ['HTML', ['html', 'html5']],
   ['CSS', ['css', 'css3', 'sass', 'scss']],
   ['Tailwind', ['tailwind', 'tailwindcss']],
@@ -20,13 +20,13 @@ export const SKILLS = [
   ['PHP', ['php']],
   ['Docker', ['docker']],
   ['Linux', ['linux', 'unix', 'bash']],
-  ['Testing', ['jest', 'vitest', 'cypress', 'unit tests', 'testing']],
-  ['Agile', ['agile', 'scrum']],
+  ['Testing', ['jest', 'vitest', 'cypress', 'unit tests', 'testing', 'tests unitaires', 'tests automatisés']],
+  ['Agile', ['agile', 'scrum', 'kanban']],
   ['Cloud', ['aws', 'azure', 'gcp', 'cloud']],
   ['AI / LLM', ['llm', 'openai', 'ollama', 'machine learning', 'ai']],
   ['Figma', ['figma']],
-  ['Customer support', ['customer support', 'helpdesk', 'help desk', 'service client', 'support client']],
-  ['Communication', ['communication', 'people skills', 'client-facing', 'customer-facing']],
+  ['Customer support', ['customer support', 'helpdesk', 'help desk', 'service client', 'support client', 'relation client', 'relations clients', 'accueil client', 'customer service']],
+  ['Communication', ['communication', 'people skills', 'client-facing', 'customer-facing', 'relationnel', 'sens du contact', 'travail en équipe', 'teamwork']],
   ['English', ['english', 'anglais']],
   ['French', ['french', 'français', 'francais']],
 ]
@@ -54,8 +54,8 @@ export function matchJob(cvSkills, job) {
   const cvSet = new Set(cvSkills)
   const matched = jobSkills.filter((s) => cvSet.has(s))
   const missing = jobSkills.filter((s) => !cvSet.has(s))
-  // No tech skills found in the ad: probably not a tech job, so it scores low.
+  // No known skills in the ad: often just a short ad, so we can't tell. It scores low, not zero.
   // Ads that name only 1 or 2 skills can't reach 100%: we count at least 3, so "1 of 1" scores like "1 of 3".
-  const ratio = jobSkills.length ? matched.length / Math.max(jobSkills.length, 3) : 0.1
+  const ratio = jobSkills.length ? matched.length / Math.max(jobSkills.length, 3) : 0.25
   return { jobSkills, matched, missing, ratio }
 }

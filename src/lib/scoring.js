@@ -15,7 +15,8 @@ export const PRIORITY_LABELS = {
   freshness: 'Recently posted',
 }
 
-const REMOTE_VALUE = { remote: 1, hybrid: 0.65, onsite: 0.2 }
+// On-site is not a bad thing (Near Nice is the default view): it scores in the middle, remote at the top
+const REMOTE_VALUE = { remote: 1, hybrid: 0.75, onsite: 0.5 }
 
 // What counts as a low and a good yearly salary for a junior to mid developer, per currency
 const SALARY_RANGE = { EUR: [22000, 55000], GBP: [25000, 60000], CHF: [60000, 120000], INR: [300000, 1800000] }
@@ -25,7 +26,8 @@ export function scoreParts(job, cvSkills) {
   const match = matchJob(cvSkills, job)
   const top = job.salaryMax || job.salaryMin || 0
   const [low, high] = SALARY_RANGE[job.currency] ?? SALARY_RANGE.EUR
-  const salary = top ? Math.min(1, Math.max(0, (top - low) / (high - low))) : 0.4
+  // Most ads don't give a salary: that counts as average, not as bad
+  const salary = top ? Math.min(1, Math.max(0, (top - low) / (high - low))) : 0.5
   const remote = REMOTE_VALUE[job.remote] ?? 0.3
   const freshness = Math.max(0, 1 - daysSince(job.postedAt) / 30)
   return { match: match.ratio, salary, remote, freshness, details: match }
