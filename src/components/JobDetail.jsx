@@ -14,27 +14,36 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
   const example = isExampleJob(job)
 
   // Saves a public copy of this job on Tideline and copies its short link (tideline.fr/?job=…).
-  // If that fails, the original ad's address is copied instead.
-  async function copyLink() {
-    let link = job.url
-    try {
-      const r = await fetch('/api/share', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ job }),
-      })
-      const json = await r.json()
-      if (r.ok && json.id) link = `${window.location.origin}/?job=${json.id}`
-    } catch {
-      // keep the original ad's address
-    }
-    try {
-      await navigator.clipboard.writeText(link)
+  // If the server can't make one, the original ad's address is copied instead.
+  function shortLink() {
+    return fetch('/api/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job }),
+    })
+      .then((r) => r.json().then((json) => (r.ok && json.id ? `${window.location.origin}/?job=${json.id}` : job.url)))
+      .catch(() => job.url)
+  }
+
+  function copyLink() {
+    const link = shortLink()
+    const done = () => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      window.prompt(t('Copy this link:'), link)
     }
+    // Safari only copies when the copy starts right at the click, so we hand the browser the
+    // link "to come" straight away (ClipboardItem). Other browsers: copy once the link is ready.
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      const item = new ClipboardItem({ 'text/plain': link.then((text) => new Blob([text], { type: 'text/plain' })) })
+      navigator.clipboard
+        .write([item])
+        .then(done)
+        .catch(() => link.then((text) => navigator.clipboard.writeText(text)).then(done))
+        .catch(() => link.then((text) => window.prompt(t('Copy this link:'), text)))
+      return
+    }
+    link
+      .then((text) => navigator.clipboard.writeText(text).then(done, () => window.prompt(t('Copy this link:'), text)))
   }
 
   return (
