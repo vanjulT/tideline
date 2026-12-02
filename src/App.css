@@ -482,7 +482,8 @@ svg.week-chart { height: auto; }
 .modal { width: min(700px, 100%); max-height: 90vh; overflow-y: auto; border-top: 4px solid var(--signal); }
 .modal h2 { margin-bottom: 6px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 18px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.shared-job .description { max-height: 40vh; overflow-y: auto; white-space: pre-line; }
 
 /* Toast */
 .toast {

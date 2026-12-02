@@ -13,7 +13,7 @@ import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 import { isExampleJob } from '../data/sampleData.js'
 import { isNearCity, kmFromCity } from '../lib/places.js'
-import { titleMatches } from '../lib/relevance.js'
+import { titleScore } from '../lib/relevance.js'
 
 // Phones and small tablets: the job opens full screen instead of below the list
 const PHONE_QUERY = '(max-width: 980px)'
@@ -146,8 +146,8 @@ export default function DiscoverView({
       .map((j) => ({
         job: j,
         ...tideScore(j, cvSkills, data.priorities),
-        // 0: the title is what you searched for · 1: related job · 2: example job
-        tier: isExampleJob(j) ? 2 : titleMatches(j, data.search.keywords) ? 0 : 1,
+        // 0: your exact words in the title · 1: same kind of job · 2: related job · 3: example job
+        tier: isExampleJob(j) ? 3 : 2 - titleScore(j, data.search.keywords),
       }))
       .sort((a, b) => a.tier - b.tier || b.score - a.score)
   }, [inbox, data.priorities, cvSkills, filter, search, filters, data.search.keywords])
@@ -462,9 +462,9 @@ export default function DiscoverView({
             {pageItems.map(({ job, score, parts, tier }, i) => (
               <Fragment key={job.id}>
               {/* A small heading where the list moves on to related or example jobs */}
-              {tier > 0 && (i === 0 ? ranked[(currentPage - 1) * PAGE_SIZE - 1]?.tier !== tier : pageItems[i - 1].tier !== tier) && (
+              {tier >= 2 && (i === 0 ? ranked[(currentPage - 1) * PAGE_SIZE - 1]?.tier !== tier : pageItems[i - 1].tier !== tier) && (
                 <li className="list-divider" aria-hidden="true">
-                  {tier === 1 ? t('Related jobs') : t('Examples')}
+                  {tier === 2 ? t('Related jobs') : t('Examples')}
                 </li>
               )}
               <li>

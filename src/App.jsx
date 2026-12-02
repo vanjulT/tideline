@@ -9,6 +9,7 @@ import ProfileView from './components/ProfileView.jsx'
 import AccountView from './components/AccountView.jsx'
 import AddJobModal from './components/AddJobModal.jsx'
 import Toast from './components/Toast.jsx'
+import SharedJob from './components/SharedJob.jsx'
 import { loadData, saveData, newId } from './lib/storage.js'
 import { makeSampleData, replaceOldSample } from './data/sampleData.js'
 import { extractSkills } from './lib/skills.js'
@@ -247,6 +248,7 @@ export default function App() {
         {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} />}
       </main>
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
+      <SharedJob jobs={data.jobs} onAdd={addJob} />
       {toast && <Toast message={toast.message} canUndo={!!toast.undoData} onUndo={undo} />}
     </div>
     </LangContext.Provider>

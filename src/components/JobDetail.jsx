@@ -13,14 +13,27 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
   const [copied, setCopied] = useState(false)
   const example = isExampleJob(job)
 
-  // Copies the original ad's address: anyone can open it (Tideline's own list is private to you)
+  // Saves a public copy of this job on Tideline and copies its short link (tideline.fr/?job=…).
+  // If that fails, the original ad's address is copied instead.
   async function copyLink() {
+    let link = job.url
     try {
-      await navigator.clipboard.writeText(job.url)
+      const r = await fetch('/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job }),
+      })
+      const json = await r.json()
+      if (r.ok && json.id) link = `${window.location.origin}/?job=${json.id}`
+    } catch {
+      // keep the original ad's address
+    }
+    try {
+      await navigator.clipboard.writeText(link)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.prompt(t('Copy this link:'), job.url)
+      window.prompt(t('Copy this link:'), link)
     }
   }
 
