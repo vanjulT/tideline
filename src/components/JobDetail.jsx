@@ -2,12 +2,27 @@ import ScoreRing from './ScoreRing.jsx'
 import CompanyContact from './CompanyContact.jsx'
 import { PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
+import { useState } from 'react'
 import { useT } from '../lib/i18n.js'
+import { isExampleJob } from '../data/sampleData.js'
 
 export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply, onPass, onDelete, onLetter }) {
   const t = useT()
   const { job, score, parts } = item
   const { matched, missing } = parts.details
+  const [copied, setCopied] = useState(false)
+  const example = isExampleJob(job)
+
+  // Copies the original ad's address: anyone can open it (Tideline's own list is private to you)
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(job.url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt(t('Copy this link:'), job.url)
+    }
+  }
 
   return (
     <article className="card detail">
@@ -27,6 +42,7 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
             <p className="muted small">{t('Salary not given')}</p>
           )}
           {job.source && <p className="muted tiny">{t('Live offer via {source}', { source: job.source })}</p>}
+          {example && <p className="tag tag-example detail-example">{t('Example job, not a real vacancy')}</p>}
         </div>
       </div>
 
@@ -39,6 +55,11 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
           <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
             {t('Open the original ad')} ↗
           </a>
+        )}
+        {job.url && (
+          <button className="btn btn-ghost" onClick={copyLink}>
+            {copied ? t('Link copied') : t('Copy link')}
+          </button>
         )}
       </div>
 

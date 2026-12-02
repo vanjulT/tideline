@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import JobDetail from './JobDetail.jsx'
 import LivePanel from './LivePanel.jsx'
 import HiringCompanies from './HiringCompanies.jsx'
@@ -13,6 +13,7 @@ import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 import { isExampleJob } from '../data/sampleData.js'
 import { isNearCity, kmFromCity } from '../lib/places.js'
+import { titleMatches } from '../lib/relevance.js'
 
 // Phones and small tablets: the job opens full screen instead of below the list
 const PHONE_QUERY = '(max-width: 980px)'
@@ -142,9 +143,14 @@ export default function DiscoverView({
         const text = plain(`${j.title} ${j.company} ${j.location} ${j.description}`)
         return queries.some((q) => text.includes(q))
       })
-      .map((j) => ({ job: j, ...tideScore(j, cvSkills, data.priorities) }))
-      .sort((a, b) => b.score - a.score)
-  }, [inbox, data.priorities, cvSkills, filter, search, filters])
+      .map((j) => ({
+        job: j,
+        ...tideScore(j, cvSkills, data.priorities),
+        // 0: the title is what you searched for · 1: related job · 2: example job
+        tier: isExampleJob(j) ? 2 : titleMatches(j, data.search.keywords) ? 0 : 1,
+      }))
+      .sort((a, b) => a.tier - b.tier || b.score - a.score)
+  }, [inbox, data.priorities, cvSkills, filter, search, filters, data.search.keywords])
 
   // 25 jobs per page. Back to page 1 whenever the list changes (search, filters, countries…).
   const [page, setPage] = useState(1)
@@ -367,7 +373,7 @@ export default function DiscoverView({
       <div className="toolbar">
         <input
           className="input search"
-          placeholder={t('Filter these jobs: title, company, city…')}
+          placeholder={t('Filter current results…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -453,8 +459,15 @@ export default function DiscoverView({
             {hasCv && <span>{t('Match')}</span>}
           </div>
           <ul className="job-list">
-            {pageItems.map(({ job, score, parts }) => (
-              <li key={job.id}>
+            {pageItems.map(({ job, score, parts, tier }, i) => (
+              <Fragment key={job.id}>
+              {/* A small heading where the list moves on to related or example jobs */}
+              {tier > 0 && (i === 0 ? ranked[(currentPage - 1) * PAGE_SIZE - 1]?.tier !== tier : pageItems[i - 1].tier !== tier) && (
+                <li className="list-divider" aria-hidden="true">
+                  {tier === 1 ? t('Related jobs') : t('Examples')}
+                </li>
+              )}
+              <li>
                 <button
                   className={`job-row ${selected?.job.id === job.id ? 'selected' : ''}`}
                   data-job-id={job.id}
@@ -472,6 +485,7 @@ export default function DiscoverView({
                       <span>{timeAgo(job.postedAt, t)}</span>
                     </div>
                     <div className="tags">
+                      {isExampleJob(job) && <span className="tag tag-example">{t('Example')}</span>}
                       {job.source && <span className="tag tag-live">● {job.source}</span>}
                       {job.remote === 'remote' ? (
                         remoteOpenTo(job) ? (
@@ -496,6 +510,7 @@ export default function DiscoverView({
                   {hasCv && <span className={`match-badge ${matchClass(score)}`}>{t('{n}% match', { n: score })}</span>}
                 </button>
               </li>
+              </Fragment>
             ))}
           </ul>
           {pageCount > 1 && (

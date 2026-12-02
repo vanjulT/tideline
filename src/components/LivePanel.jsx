@@ -208,7 +208,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
           ))}
         </select>
         <button className="btn btn-teal" type="submit" disabled={syncing || !search.keywords.trim() || allOff}>
-          {syncing ? t('Searching…') : `↻ ${t('Refresh')}`}
+          {syncing ? t('Searching…') : t('Search jobs')}
         </button>
       </form>
 

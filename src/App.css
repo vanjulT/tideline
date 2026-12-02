@@ -293,6 +293,9 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .live-feeds { margin-top: 12px; }
 .live-more-toggle { display: none; margin-top: 10px; }
 .auto-more { display: none; }
+.list-divider { padding: 14px 0 6px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 0.8rem; font-weight: 700; }
+.tag-example { border-style: dashed; color: var(--dim); }
+.detail-example { display: inline-block; margin-top: 6px; }
 .feed-chip { display: inline-flex; align-items: center; gap: 8px; }
 .feed-switch { position: relative; width: 24px; height: 14px; border-radius: 7px; background: var(--line); transition: background 0.15s; }
 .feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform 0.15s; }
