@@ -8,7 +8,7 @@ import { timeAgo } from '../lib/dates.js'
 import { bothLanguages, plain } from '../lib/translate.js'
 import { useT, plural } from '../lib/i18n.js'
 import { daysUntil } from '../lib/dates.js'
-import { COUNTRIES, countryOf, feedOf, inChosenPlace } from '../lib/liveJobs.js'
+import { COUNTRIES, cityOf, countryOf, feedOf, inChosenPlace } from '../lib/liveJobs.js'
 import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 import { isExampleJob } from '../data/sampleData.js'
@@ -51,12 +51,13 @@ function matchClass(score) {
 
 const PAGE_SIZE = 25
 
+// Where the work is: everything, jobs near your city (on site or hybrid), or fully remote jobs
 const FILTERS = [
   { id: 'all', label: 'All' },
+  { id: 'near', label: 'Near {city}' },
   { id: 'remote', label: 'Remote' },
-  { id: 'hybrid', label: 'Hybrid' },
-  { id: 'onsite', label: 'On-site' },
 ]
+const keepJob = (filter, job) => filter === 'all' || (filter === 'remote' ? job.remote === 'remote' : job.remote !== 'remote')
 
 export default function DiscoverView({
   data,
@@ -92,12 +93,14 @@ export default function DiscoverView({
   const [showRefine, setShowRefine] = useState(false)
   const activeFilters = countActive(filters)
   const showCountry = countries.length > 1
+  // "Near Nice"; with several countries, or a whole country, just "Near me"
+  const nearCity = countries.length === 1 ? cityOf(data.search, countries[0]) : ''
 
   const ranked = useMemo(() => {
     // The search box works in English and French too.
     const queries = search.trim() ? bothLanguages(search).map(plain) : []
     return inbox
-      .filter((j) => filter === 'all' || j.remote === filter)
+      .filter((j) => keepJob(filter, j))
       .filter((j) => passesFilters(j, filters))
       .filter((j) => {
         if (!queries.length) return true
@@ -183,7 +186,7 @@ export default function DiscoverView({
   }
 
   return (
-    <div className="view">
+    <div className="view discover-view">
       <header className="hero">
         <div className="hero-text">
           <h1 className="display">{t('Job search')}</h1>
@@ -208,8 +211,18 @@ export default function DiscoverView({
         {!hasCv ? (
           <button className="match-ticket cv-ticket" onClick={onAddCv}>
             <span className="match-ticket-label">{t('Personal matches')}</span>
-            <span className="cv-ticket-title">{t('Add your CV')}</span>
-            <span className="match-ticket-role">{t('Tideline then shows how well each job fits your skills.')}</span>
+            {data.profile.cvText?.trim() ? (
+              // A CV is there, but none of its words are skills Tideline knows (yet)
+              <>
+                <span className="cv-ticket-title">{t('Check your CV')}</span>
+                <span className="match-ticket-role">{t('Tideline found no skills it knows in your CV. Add your skills to it, like JavaScript, Excel or customer service.')}</span>
+              </>
+            ) : (
+              <>
+                <span className="cv-ticket-title">{t('Add your CV')}</span>
+                <span className="match-ticket-role">{t('Tideline then shows how well each job fits your skills.')}</span>
+              </>
+            )}
           </button>
         ) : best && (
           <button className="match-ticket" onClick={() => openJob(best.job.id)}>
@@ -304,8 +317,8 @@ export default function DiscoverView({
         />
         <div className="chips">
           {FILTERS.map((f) => (
-            <button key={f.id} className={`chip ${filter === f.id ? 'on' : ''}`} onClick={() => setFilter(f.id)}>
-              {t(f.label)}
+            <button key={f.id} className={`chip ${filter === f.id ? 'on' : ''}`} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}>
+              {f.id === 'near' ? (nearCity ? t('Near {city}', { city: nearCity }) : t('Near me')) : t(f.label)}
             </button>
           ))}
           <button

@@ -291,6 +291,7 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .live-country, .live-feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .live-country { margin-bottom: 12px; }
 .live-feeds { margin-top: 12px; }
+.live-more-toggle { display: none; margin-top: 10px; }
 .feed-chip { display: inline-flex; align-items: center; gap: 8px; }
 .feed-switch { position: relative; width: 24px; height: 14px; border-radius: 7px; background: var(--line); transition: background 0.15s; }
 .feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform 0.15s; }
@@ -518,4 +519,22 @@ svg.week-chart { height: auto; }
   .strip-stat:nth-child(3) { padding-left: 0; }
   .detail { position: static; }
   .board { grid-template-columns: repeat(5, 230px); }
+
+  /* Discover on phones: search first, then your list. The counters live in Pipeline and Progress. */
+  .discover-view { display: flex; flex-direction: column; }
+  .discover-view > * { order: 10; }
+  .discover-view .hero { display: contents; }
+  .discover-view .hero-text { order: 1; margin-bottom: 18px; }
+  .discover-view .tune { order: 2; }
+  .discover-view .live { order: 3; }
+  .discover-view .match-ticket { order: 4; min-height: 0; margin-bottom: 16px; }
+  .discover-view .example-note { order: 5; }
+  .discover-view .toolbar { order: 6; }
+  .discover-view .refine { order: 7; }
+  .discover-view .discover, .discover-view .empty { order: 8; }
+  .discover-view .hiring { order: 9; margin-top: 18px; }
+  .discover-view .stats-strip { display: none; }
+  .discover-view h1.display { font-size: clamp(2.6rem, 12vw, 3.4rem); }
+  .live-more-toggle { display: inline-block; }
+  .live-more:not(.open) { display: none; }
 }

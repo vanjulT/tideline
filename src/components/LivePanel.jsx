@@ -31,6 +31,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
   const allOff = feeds.every((f) => feedsOff.includes(f.id))
   const full = active.length >= MAX_COUNTRIES
   const [adding, setAdding] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const addRef = useRef(null)
 
   // Close the "Add country" list on a click outside it or on Escape
@@ -211,6 +212,12 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
         </button>
       </form>
 
+      {/* Phones: feeds and notes stay folded away until you ask for them */}
+      <button type="button" className="link-btn small live-more-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+        {moreOpen ? t('Hide feeds and options') : t('Feeds and options')}
+      </button>
+      <div className={`live-more ${moreOpen ? 'open' : ''}`}>
+
       {/* Turn each job feed on or off. Off: its jobs are hidden and it is skipped on the next refresh. */}
       <div className="live-feeds" role="group" aria-label={t('Job feeds')}>
         <span className="muted small">{t('Feeds')}</span>
@@ -250,6 +257,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
           : t('Jobs outside France are searched in English')}
         {active.includes('fr') && active.length > 1 && ` · ${t('Jobs outside France are searched in English')}`}
       </p>
+      </div>
 
       {syncError && <p className="live-error small">{syncError}</p>}
     </section>
