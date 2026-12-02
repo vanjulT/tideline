@@ -293,6 +293,7 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .live-feeds { margin-top: 12px; }
 .live-more-toggle { display: none; margin-top: 10px; }
 .auto-more { display: none; }
+.manual-link { margin-top: -8px; }
 .list-divider { padding: 14px 0 6px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 0.8rem; font-weight: 700; }
 .tag-example { border-style: dashed; color: var(--dim); }
 .detail-example { display: inline-block; margin-top: 6px; }

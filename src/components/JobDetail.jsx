@@ -7,6 +7,29 @@ import { useT } from '../lib/i18n.js'
 import { isExampleJob } from '../data/sampleData.js'
 import { shareId } from '../lib/shareId.js'
 
+// Copies text with a hidden text box and the browser's "copy" command. Returns true if it worked.
+function copyTheOldWay(text) {
+  const box = document.createElement('textarea')
+  box.value = text
+  box.setAttribute('readonly', '')
+  box.style.position = 'fixed'
+  box.style.top = '0'
+  box.style.opacity = '0'
+  document.body.appendChild(box)
+  const active = document.activeElement
+  box.select()
+  box.setSelectionRange(0, text.length)
+  let ok = false
+  try {
+    ok = document.execCommand('copy')
+  } catch {
+    ok = false
+  }
+  document.body.removeChild(box)
+  active?.focus?.({ preventScroll: true })
+  return ok
+}
+
 export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply, onPass, onDelete, onLetter }) {
   const t = useT()
   const { job, score, parts } = item
@@ -16,6 +39,7 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
 
   // Copies the job's short Tideline link (tideline.fr/?job=…) right on the click, then saves a
   // public copy of the job on the server so the link opens for anyone.
+  const [manualLink, setManualLink] = useState('')
   function copyLink() {
     const link = `${window.location.origin}/?job=${shareId(job.url)}`
     fetch('/api/share', {
@@ -25,14 +49,16 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
       keepalive: true,
     }).catch(() => {})
     const done = () => {
+      setManualLink('')
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(link).then(done, () => window.prompt(t('Copy this link:'), link))
-    } else {
-      window.prompt(t('Copy this link:'), link)
-    }
+    // 1. The older copy method, still allowed in embedded browsers (apps' in-app browsers)
+    //    where the modern one is blocked. It runs right away, during the click.
+    if (copyTheOldWay(link)) return done()
+    // 2. The modern clipboard. 3. If both are blocked: show the link to copy by hand.
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done, () => setManualLink(link))
+    else setManualLink(link)
   }
 
   return (
@@ -73,6 +99,13 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
           </button>
         )}
       </div>
+      {manualLink && (
+        // Copying is blocked in this browser: the link, selected, ready to copy by hand
+        <label className="field manual-link">
+          <span className="small">{t('Copying is blocked here. Copy this link:')}</span>
+          <input className="input" readOnly value={manualLink} onFocus={(e) => e.target.select()} autoFocus />
+        </label>
+      )}
 
       <CompanyContact job={job} />
 

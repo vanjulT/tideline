@@ -33,6 +33,7 @@ export const FR = {
   'Up to {n} countries at a time, to stay within the free job-site limits.': '{n} pays maximum à la fois, pour rester dans les limites gratuites des sites d’emploi.',
   'Whole country': 'Tout le pays',
   Where: 'Où',
+  'Copying is blocked here. Copy this link:': 'La copie est bloquée ici. Copiez ce lien :',
   'Shared job': 'Offre partagée',
   'Loading…': 'Chargement…',
   'This shared job could not be opened.': 'Impossible d’ouvrir cette offre partagée.',
