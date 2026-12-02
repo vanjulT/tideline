@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import JobDetail from './JobDetail.jsx'
 import LivePanel from './LivePanel.jsx'
 import HiringCompanies from './HiringCompanies.jsx'
@@ -11,6 +11,20 @@ import { daysUntil } from '../lib/dates.js'
 import { COUNTRIES, countryOf, feedOf, inChosenPlace } from '../lib/liveJobs.js'
 import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
+import { isExampleJob } from '../data/sampleData.js'
+
+// Phones and small tablets: the job opens full screen instead of below the list
+const PHONE_QUERY = '(max-width: 980px)'
+function useIsPhone() {
+  const [isPhone, setIsPhone] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(PHONE_QUERY).matches)
+  useEffect(() => {
+    const mq = matchMedia(PHONE_QUERY)
+    const onChange = () => setIsPhone(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return isPhone
+}
 
 // Soft colour pairs for company letter tiles (background, letter). Picked from the company name.
 const TILES = [
@@ -56,6 +70,7 @@ export default function DiscoverView({
   syncing,
   syncError,
   findJobsForCv,
+  onAddCv,
 }) {
   const t = useT()
   const [filter, setFilter] = useState('all')
@@ -111,7 +126,48 @@ export default function DiscoverView({
     document.querySelector('.discover')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const selected = ranked.find((r) => r.job.id === selectedId) ?? pageItems[0]
+  const isPhone = useIsPhone()
+  const hasCv = cvSkills.length > 0
+  const exampleCount = data.jobs.filter(isExampleJob).length
+  // Computer: the first job shows until you pick one. Phone: a job opens only when you tap it.
+  const picked = ranked.find((r) => r.job.id === selectedId)
+  const selected = isPhone ? picked : picked ?? pageItems[0]
+  const sheetOpen = isPhone && Boolean(picked)
+
+  // Phone: the open job is a full-screen page. The phone's Back button closes it, and the
+  // list stays where you left it.
+  const listScroll = useRef(0)
+  function openJob(id) {
+    if (isPhone) {
+      listScroll.current = window.scrollY
+      if (!window.history.state?.tidelineJob) window.history.pushState({ tidelineJob: true }, '')
+    }
+    setSelectedId(id)
+  }
+  function closeJob() {
+    if (window.history.state?.tidelineJob) window.history.back()
+    else setSelectedId(null)
+  }
+  useEffect(() => {
+    const onBack = () => setSelectedId(null)
+    window.addEventListener('popstate', onBack)
+    return () => window.removeEventListener('popstate', onBack)
+  }, [])
+  useEffect(() => {
+    if (!sheetOpen) {
+      // Closed (or the job left the list after "I applied"): drop our history step and go back to the same spot
+      if (isPhone && window.history.state?.tidelineJob) window.history.back()
+      if (isPhone && listScroll.current) window.scrollTo(0, listScroll.current)
+      return
+    }
+    document.documentElement.classList.add('sheet-open')
+    const onKey = (e) => e.key === 'Escape' && closeJob()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.documentElement.classList.remove('sheet-open')
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [sheetOpen, isPhone])
   const best = ranked[0]
   const count = (stage) => data.jobs.filter((j) => j.stage === stage).length
   const dueCount = data.jobs.filter((j) => j.followUpAt && daysUntil(j.followUpAt) <= 0).length
@@ -122,7 +178,8 @@ export default function DiscoverView({
 
   function act(id, stage) {
     moveJob(id, stage)
-    setSelectedId(null)
+    if (isPhone) closeJob()
+    else setSelectedId(null)
   }
 
   return (
@@ -148,8 +205,14 @@ export default function DiscoverView({
             </button>
           </div>
         </div>
-        {best && (
-          <button className="match-ticket" onClick={() => setSelectedId(best.job.id)}>
+        {!hasCv ? (
+          <button className="match-ticket cv-ticket" onClick={onAddCv}>
+            <span className="match-ticket-label">{t('Personal matches')}</span>
+            <span className="cv-ticket-title">{t('Add your CV')}</span>
+            <span className="match-ticket-role">{t('Tideline then shows how well each job fits your skills.')}</span>
+          </button>
+        ) : best && (
+          <button className="match-ticket" onClick={() => openJob(best.job.id)}>
             <span className="match-ticket-label">{t('Highest match')}</span>
             <span className="match-ticket-value">
               {best.score}
@@ -162,6 +225,23 @@ export default function DiscoverView({
           </button>
         )}
       </header>
+
+      {exampleCount > 0 && (
+        <div className="example-note">
+          <p className="small">
+            {t('You are looking at example jobs and applications, to show how Tideline works.')}
+          </p>
+          <button
+            className="btn btn-small"
+            onClick={() => {
+              setSelectedId(null)
+              setData((d) => ({ ...d, jobs: d.jobs.filter((j) => !isExampleJob(j)) }))
+            }}
+          >
+            {t('Remove the examples')}
+          </button>
+        </div>
+      )}
 
       <div className="stats-strip">
         <div className="strip-stat">
@@ -296,14 +376,14 @@ export default function DiscoverView({
           </div>
           <div className="list-head" aria-hidden="true">
             <span>{t('Job')}</span>
-            <span>{t('Match')}</span>
+            {hasCv && <span>{t('Match')}</span>}
           </div>
           <ul className="job-list">
             {pageItems.map(({ job, score, parts }) => (
               <li key={job.id}>
                 <button
                   className={`job-row ${selected?.job.id === job.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedId(job.id)}
+                  onClick={() => openJob(job.id)}
                 >
                   <CompanyTile name={job.company} />
                   <div className="job-row-text">
@@ -323,12 +403,14 @@ export default function DiscoverView({
                       {(job.salaryMin || job.salaryMax) && (
                         <span className="tag">{formatSalary(job.salaryMin, job.salaryMax, t, job.currency)}</span>
                       )}
-                      <span className="tag tag-teal">
-                        {t('{a}/{b} skills', { a: parts.details.matched.length, b: parts.details.jobSkills.length })}
-                      </span>
+                      {hasCv && parts.details.jobSkills.length > 0 && (
+                        <span className="tag tag-teal">
+                          {t('{a}/{b} skills', { a: parts.details.matched.length, b: parts.details.jobSkills.length })}
+                        </span>
+                      )}
                     </div>
                   </div>
-                  <span className={`match-badge ${matchClass(score)}`}>{t('{n}% match', { n: score })}</span>
+                  {hasCv && <span className={`match-badge ${matchClass(score)}`}>{t('{n}% match', { n: score })}</span>}
                 </button>
               </li>
             ))}
@@ -346,15 +428,50 @@ export default function DiscoverView({
           )}
           </section>
 
-          {selected && (
+          {selected && !isPhone && (
             <JobDetail
               item={selected}
+              hasCv={hasCv}
+              onAddCv={onAddCv}
               onSave={() => act(selected.job.id, 'saved')}
               onApply={() => act(selected.job.id, 'applied')}
               onPass={() => act(selected.job.id, 'archived')}
               onDelete={() => deleteJob(selected.job.id)}
               onLetter={() => openLetter(selected.job.id)}
             />
+          )}
+
+          {sheetOpen && (
+            // Phone: the job on its own full-screen page
+            <div className="job-sheet" role="dialog" aria-modal="true" aria-label={selected.job.title}>
+              <div className="job-sheet-bar">
+                <button className="btn" onClick={closeJob}>← {t('Back to jobs')}</button>
+                {selected.job.url && (
+                  <a className="btn btn-teal" href={selected.job.url} target="_blank" rel="noreferrer">
+                    {t('Open the original ad')} ↗
+                  </a>
+                )}
+              </div>
+              <JobDetail
+                item={selected}
+                hasCv={hasCv}
+                onAddCv={() => {
+                  closeJob()
+                  onAddCv?.()
+                }}
+                onSave={() => act(selected.job.id, 'saved')}
+                onApply={() => act(selected.job.id, 'applied')}
+                onPass={() => act(selected.job.id, 'archived')}
+                onDelete={() => {
+                  closeJob()
+                  deleteJob(selected.job.id)
+                }}
+                onLetter={() => {
+                  closeJob()
+                  openLetter(selected.job.id)
+                }}
+              />
+            </div>
           )}
         </div>
       )}

@@ -17,6 +17,7 @@ import { STAGES } from './lib/stages.js'
 import { applyTheme, startTheme } from './lib/theme.js'
 import { REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs, normalizeSearch } from './lib/liveJobs.js'
 import { DEFAULT_FILTERS } from './lib/filters.js'
+import { cleanSalary } from './lib/format.js'
 import { LangContext, startLang, translate } from './lib/i18n.js'
 import { useCloudSync } from './lib/useCloudSync.js'
 
@@ -29,6 +30,8 @@ function prepare(saved) {
     search: normalizeSearch(saved?.search),
     profile: replaceOldSample(saved?.profile),
     filters: { ...DEFAULT_FILTERS, ...saved?.filters },
+    // Jobs saved before the salary check: hide salaries too high to be real
+    jobs: (saved?.jobs ?? []).map(cleanSalary),
   }
 }
 
@@ -228,7 +231,7 @@ export default function App() {
         cloud={cloud}
       />
       <main className="main">
-        {view === 'discover' && <DiscoverView {...shared} onAdd={() => setShowAdd(true)} />}
+        {view === 'discover' && <DiscoverView {...shared} onAdd={() => setShowAdd(true)} onAddCv={() => setView('profile')} />}
         {view === 'board' && <BoardView {...shared} />}
         {view === 'reminders' && <RemindersView {...shared} />}
         {view === 'stats' && <StatsView {...shared} />}

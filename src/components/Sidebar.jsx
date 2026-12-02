@@ -23,9 +23,9 @@ const NAV = [
   { id: 'discover', label: 'Discover' },
   { id: 'board', label: 'Pipeline' },
   { id: 'reminders', label: 'Follow-ups' },
-  { id: 'letters', label: 'Cover letters' },
+  { id: 'letters', label: 'Cover letters', short: 'Letters' },
   { id: 'stats', label: 'Progress' },
-  { id: 'profile', label: 'My profile' },
+  { id: 'profile', label: 'My profile', short: 'Profile' },
   { id: 'account', label: 'Account' },
 ]
 
@@ -61,10 +61,13 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
               key={item.id}
               aria-current={view === item.id ? 'page' : undefined}
               onClick={() => setView(item.id)}
-              title={item.id === 'account' ? syncTitle : undefined}
+              aria-label={t(item.label)}
+              title={item.id === 'account' ? syncTitle : t(item.label)}
             >
               <Icon name={item.id} />
-              <span>{t(item.label)}</span>
+              <span className="nav-label">{t(item.label)}</span>
+              {/* Phones: a short name under the icon */}
+              <span className="nav-short" aria-hidden="true">{t(item.short ?? item.label)}</span>
               {item.id === 'reminders' && dueCount > 0 && <span className="nav-count">{dueCount}</span>}
               {item.id === 'account' && cloud.session && <span className={`sync-dot ${cloud.status}`} aria-hidden="true" />}
             </button>
@@ -93,7 +96,7 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
               )}
             </svg>
           </button>
-          <button className="btn btn-coral add-btn" onClick={onAdd}>
+          <button className="btn btn-coral add-btn" onClick={onAdd} aria-label={t('Add a job')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>

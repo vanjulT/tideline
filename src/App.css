@@ -151,6 +151,21 @@ h3::before { position: absolute; inset: 1px auto 1px 0; width: 3px; background: 
 .nav button[aria-current='page']::after { position: absolute; inset: auto 8px 0; height: 3px; background: var(--signal); content: ''; }
 .nav svg { width: 16px; height: 16px; }
 .nav-count { color: var(--signal); font: 700 0.75rem var(--mono); }
+.nav-short { display: none; }
+
+/* No CV yet: the yellow card invites you to add one */
+.cv-ticket-title { font: 720 1.9rem/1.05 var(--display); }
+.cv-ticket .match-ticket-role { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* Example jobs for new visitors */
+.example-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--signal); background: var(--inset); }
+.example-note p { margin: 0; }
+
+/* Phone: a job opens on its own full-screen page */
+.job-sheet { position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 32px; background: var(--paper); }
+.job-sheet-bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0 -14px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.job-sheet .detail { position: static; border: 0; padding: 4px 0 0; box-shadow: none; background: transparent; }
+html.sheet-open, html.sheet-open body { overflow: hidden; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--muted); }
 .icon-btn:hover { border-color: var(--line); color: var(--ink); }
@@ -478,12 +493,19 @@ svg.week-chart { height: auto; }
 
 /* Smaller screens */
 @media (max-width: 1180px) {
-  .nav span:not(.nav-count):not(.sync-dot) { display: none; }
+  .nav-label { display: none; }
   .nav button { padding: 0 10px; }
 }
 @media (max-width: 980px) {
   .masthead-inner { grid-template-columns: 1fr auto; padding-top: 8px; row-gap: 4px; }
   .nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; overflow-x: auto; }
+  .nav { gap: 0; }
+  .nav button { flex: 1 1 auto; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 1px 7px; min-height: 48px; }
+  .cv-ticket { min-height: 0; gap: 10px; }
+  .nav button[aria-current='page']::after { inset: auto 4px 0; }
+  .nav-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 0.6rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1; }
+  .nav .nav-count { position: absolute; top: 2px; right: 0; font-size: 0.66rem; }
+  .nav .sync-dot { position: absolute; top: 4px; right: 4px; }
   .add-btn span, .add-btn { font-size: 0; gap: 0; padding: 8px 10px; }
   .add-btn svg { width: 18px; height: 18px; }
   .view { padding-top: 24px; }

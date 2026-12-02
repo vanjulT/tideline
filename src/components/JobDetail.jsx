@@ -4,7 +4,7 @@ import { PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { useT } from '../lib/i18n.js'
 
-export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onLetter }) {
+export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply, onPass, onDelete, onLetter }) {
   const t = useT()
   const { job, score, parts } = item
   const { matched, missing } = parts.details
@@ -12,7 +12,7 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
   return (
     <article className="card detail">
       <div className="detail-head">
-        <ScoreRing score={score} size={76} />
+        {hasCv && <ScoreRing score={score} size={76} />}
         <div>
           <h2>{job.title}</h2>
           <div className="meta">
@@ -37,7 +37,7 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
         <button className="btn btn-ghost" onClick={onLetter}>✎ {t('Cover letter')}</button>
         {job.url && (
           <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
-            {t('Open ad')} ↗
+            {t('Open the original ad')} ↗
           </a>
         )}
       </div>
@@ -46,7 +46,12 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
 
       <section>
         <h3>{t('Skills match')}</h3>
-        {matched.length + missing.length === 0 ? (
+        {!hasCv ? (
+          <p className="small">
+            {t('Add your CV to see which skills of this job you already have.')}{' '}
+            {onAddCv && <button className="link-btn" onClick={onAddCv}>{t('Add my CV')}</button>}
+          </p>
+        ) : matched.length + missing.length === 0 ? (
           <p className="muted small">{t('No known skills found in this ad.')}</p>
         ) : (
           <div className="skill-chips">
@@ -58,7 +63,7 @@ export default function JobDetail({ item, onSave, onApply, onPass, onDelete, onL
             ))}
           </div>
         )}
-        {missing.length > 0 && (
+        {hasCv && missing.length > 0 && (
           <p className="muted small">
             {t('Red skills are not in your CV yet. Learn one, or add it to your profile if you already know it.')}
           </p>

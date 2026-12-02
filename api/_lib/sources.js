@@ -11,6 +11,7 @@
 
 import { bothLanguages, toEnglish } from '../../src/lib/translate.js'
 import { isNearCity } from '../../src/lib/places.js'
+import { cleanSalary } from '../../src/lib/format.js'
 
 const env = process.env
 
@@ -643,7 +644,7 @@ export async function searchAll(input) {
   results.forEach((r, i) => {
     if (r.status === 'fulfilled') {
       // area: the city this job was found for, so the app can show only the jobs of the city you chose
-      jobs.push(...r.value.map((job) => ({ ...forCountry(job, country), area: search.city })))
+      jobs.push(...r.value.map((job) => ({ ...cleanSalary(forCountry(job, country)), area: search.city })))
       sources.push(active[i].name)
     } else if (!r.reason?.quiet) {
       // Quiet failures (an API still waiting for approval) are not shown as errors

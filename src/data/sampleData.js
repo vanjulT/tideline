@@ -123,6 +123,13 @@ export function replaceOldSample(profile = {}) {
   }
 }
 
+// Example jobs shown to new visitors. Marked "example" so the app can label them and remove them.
+// (Older saved data has no mark: we recognise those by their title, no live id and their "s…" id.)
+const EXAMPLE_TITLES = new Set([...SAMPLE_JOBS, ...SAMPLE_PIPELINE].map((j) => j.title))
+export function isExampleJob(job) {
+  return job.example === true || (!job.externalId && EXAMPLE_TITLES.has(job.title) && /^s[0-9a-z]{6,}$/.test(job.id ?? ''))
+}
+
 let counter = 0
 const id = () => `s${Date.now().toString(36)}${counter++}`
 
@@ -132,6 +139,7 @@ export function makeSampleData() {
   const inbox = SAMPLE_JOBS.map(({ postedDaysAgo, ...job }) => ({
     ...job,
     id: id(),
+    example: true,
     url: '',
     stage: 'inbox',
     postedAt: addDays(now, -postedDaysAgo),
@@ -150,6 +158,7 @@ export function makeSampleData() {
       url: '',
       ...job,
       id: id(),
+      example: true,
       postedAt: addDays(now, -((appliedDaysAgo ?? 2) + 2)),
       appliedAt,
       followUpAt: job.stage === 'applied' || job.stage === 'interview' ? addDays(appliedAt, 7) : null,

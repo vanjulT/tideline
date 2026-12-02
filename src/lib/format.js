@@ -31,6 +31,21 @@ export function formatSalary(min, max, t = fill, currency = 'EUR') {
 // Rough exchange rates to euros, only to compare salaries in the "minimum salary" filter
 export const TO_EUR = { EUR: 1, GBP: 1.17, CHF: 1.06, INR: 0.0105 }
 
+// Some sites give a monthly pay as if it were yearly (e.g. €36,753/month shown as €441k/year).
+// Above about €200k a year (in any currency) we can't trust the figure, so we hide it: it is
+// then neither shown nor used for ranking.
+const MAX_BELIEVABLE_EUR = 200000
+
+export function cleanSalary(job) {
+  const rate = TO_EUR[job.currency ?? 'EUR'] ?? 1
+  const ok = (n) => (n && n * rate <= MAX_BELIEVABLE_EUR ? n : null)
+  let salaryMin = ok(job.salaryMin)
+  let salaryMax = ok(job.salaryMax)
+  if (salaryMin && salaryMax && salaryMin > salaryMax) [salaryMin, salaryMax] = [salaryMax, salaryMin]
+  if (salaryMin === (job.salaryMin ?? null) && salaryMax === (job.salaryMax ?? null)) return job
+  return { ...job, salaryMin, salaryMax }
+}
+
 export const REMOTE_LABEL = {
   remote: 'Remote',
   hybrid: 'Hybrid',
