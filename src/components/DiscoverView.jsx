@@ -12,7 +12,7 @@ import { CITIES, COUNTRIES, cityOf, countryOf, feedOf, inChosenPlace } from '../
 import RefinePanel from './RefinePanel.jsx'
 import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 import { isExampleJob } from '../data/sampleData.js'
-import { isNearCity } from '../lib/places.js'
+import { isNearCity, kmFromCity } from '../lib/places.js'
 
 // Phones and small tablets: the job opens full screen instead of below the list
 const PHONE_QUERY = '(max-width: 980px)'
@@ -62,12 +62,30 @@ const FILTERS = [
 // searching Nice can still say "Lille" or just "France": those only show under "All".
 function keepJob(filter, job, search) {
   if (filter === 'all') return true
-  if (filter === 'remote') return job.remote === 'remote'
+  if (filter === 'remote') return job.remote === 'remote' && remoteOpenTo(job)
   if (job.remote === 'remote') return false
   const country = countryOf(job)
   const city = cityOf(search, country)
   if (!city) return true // whole country chosen
-  return isNearCity(job.location, city, country) && !/remote|t[ée]l[ée]travail/i.test(job.location ?? '')
+  if (/remote|t[ée]l[ée]travail/i.test(job.location ?? '')) return false
+  if (country === 'fr') {
+    // France: the real distance to the job's town, so "Nice + 10 km" means 10 km
+    const distance = kmFromCity(job.location, search.commune)
+    if (distance !== null) return distance <= search.distance * 1.1
+    // Only the area is given ("Alpes-Maritimes"): fine for a wide search, not for a tight one
+    return search.distance >= 30 && isNearCity(job.location, city, country)
+  }
+  return isNearCity(job.location, city, country)
+}
+
+// Can someone living in the chosen country apply to this remote job? The remote-job sites were
+// asked for that country already; other sites' jobs are posted in it. Arbeitnow's remote jobs
+// are often only for Germany, so they count only when they name your country or all of Europe.
+function remoteOpenTo(job) {
+  if (job.source !== 'Arbeitnow') return true
+  const name = (COUNTRIES.find((c) => c.code === countryOf(job))?.name ?? '').toLowerCase()
+  const text = (job.location ?? '').toLowerCase()
+  return (name && text.includes(name)) || /europe|emea|worldwide|anywhere/.test(text)
 }
 
 export default function DiscoverView({
@@ -455,7 +473,15 @@ export default function DiscoverView({
                     </div>
                     <div className="tags">
                       {job.source && <span className="tag tag-live">● {job.source}</span>}
-                      <span className="tag">{t(REMOTE_LABEL[job.remote])}</span>
+                      {job.remote === 'remote' ? (
+                        remoteOpenTo(job) ? (
+                          <span className="tag tag-teal">{t('Remote, open to {country}', { country: t(COUNTRIES.find((c) => c.code === countryOf(job))?.name ?? '') })}</span>
+                        ) : (
+                          <span className="tag">{t('Remote, check the country')}</span>
+                        )
+                      ) : (
+                        <span className="tag">{t(REMOTE_LABEL[job.remote])}</span>
+                      )}
                       {job.contract && job.contract !== '—' && <span className="tag">{job.contract}</span>}
                       {(job.salaryMin || job.salaryMax) && (
                         <span className="tag">{formatSalary(job.salaryMin, job.salaryMax, t, job.currency)}</span>

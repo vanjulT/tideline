@@ -33,6 +33,8 @@ export const FR = {
   'Up to {n} countries at a time, to stay within the free job-site limits.': '{n} pays maximum à la fois, pour rester dans les limites gratuites des sites d’emploi.',
   'Whole country': 'Tout le pays',
   Where: 'Où',
+  'Remote, open to {country}': 'Télétravail, ouvert depuis : {country}',
+  'Remote, check the country': 'Télétravail, vérifiez le pays',
   'No new job near {city} right now. Remote jobs and jobs elsewhere are under “All”.': 'Aucune nouvelle offre près de {city} pour le moment. Les offres en télétravail et ailleurs sont dans « Toutes ».',
   'No remote job right now.': 'Aucune offre en télétravail pour le moment.',
   'Show all jobs': 'Voir toutes les offres',
