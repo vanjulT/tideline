@@ -1,6 +1,6 @@
 // POST /api/auth  { action: "signup" | "login", email, password }  ->  { token, email }
 import { randomUUID } from 'node:crypto'
-import { getDb, handle, HttpError } from './_lib/db.js'
+import { getDb, handle, HttpError, rateLimit, callerIp } from './_lib/db.js'
 import { createToken, hashPassword, verifyPassword } from './_lib/auth.js'
 
 export default handle(async (req, res) => {
@@ -10,6 +10,16 @@ export default handle(async (req, res) => {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.')
   if (typeof password !== 'string' || password.length < 8) throw new HttpError(400, 'Your password needs at least 8 characters.')
+  if (password.length > 200 || email.length > 200) throw new HttpError(400, 'That is too long.')
+
+  const ip = callerIp(req)
+  // Guessing limits: per visitor, and per email address (in case the guesser changes address)
+  if (action === 'login') {
+    await rateLimit(`login-ip:${ip}`, 20, 900)
+    await rateLimit(`login-mail:${email}`, 10, 900)
+  } else if (action === 'signup') {
+    await rateLimit(`signup-ip:${ip}`, 5, 3600)
+  }
 
   const users = (await getDb()).collection('users')
 

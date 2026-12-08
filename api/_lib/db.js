@@ -31,6 +31,37 @@ export async function getDb() {
   return db
 }
 
+// Who is calling: Vercel puts the visitor's address first in x-forwarded-for.
+export function callerIp(req) {
+  return String(req.headers?.['x-forwarded-for'] ?? '').split(',')[0].trim() || 'unknown'
+}
+
+// Stops guessing and spam: allows `max` tries per `windowSec` seconds for one key,
+// then answers 429. Counters live in MongoDB and delete themselves after the window.
+// If MongoDB cannot count for some reason, the request is let through (the site keeps working).
+let limitIndexReady = false
+export async function rateLimit(key, max, windowSec) {
+  try {
+    const col = (await getDb()).collection('rate_limits')
+    if (!limitIndexReady) {
+      await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      limitIndexReady = true
+    }
+    const bucket = Math.floor(Date.now() / (windowSec * 1000))
+    const id = `${key}:${bucket}`
+    await col.updateOne(
+      { _id: id },
+      { $inc: { n: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 2) * windowSec * 1000) } },
+      { upsert: true },
+    )
+    const doc = await col.findOne({ _id: id })
+    if (doc && doc.n > max) throw new HttpError(429, 'Too many tries. Wait a few minutes and try again.')
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 429) throw err
+    console.error('rateLimit skipped:', err.message)
+  }
+}
+
 // Runs an API handler and turns errors into clean JSON answers.
 export function handle(fn) {
   return async (req, res) => {

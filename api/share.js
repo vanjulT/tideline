@@ -2,7 +2,7 @@
 // POST /api/share  { job }  ->  { id }       saves a copy of the job (public data only)
 // GET  /api/share?id=k3x9a2  ->  { job }      reads it back
 // Copies are deleted by MongoDB after 90 days.
-import { getDb, handle, HttpError } from './_lib/db.js'
+import { getDb, handle, HttpError, rateLimit, callerIp } from './_lib/db.js'
 import { shareId } from '../src/lib/shareId.js'
 
 const DAYS_KEPT = 90
@@ -47,6 +47,8 @@ export default handle(async (req, res) => {
   const col = await sharedJobs()
 
   if (req.method === 'POST') {
+    // Anyone can share a job, so limit how many links one visitor can make per hour
+    await rateLimit(`share-ip:${callerIp(req)}`, 30, 3600)
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {}
     const job = publicJob(body.job)
     if (!job.url) throw new HttpError(400, 'Only jobs with an original ad can be shared.')
