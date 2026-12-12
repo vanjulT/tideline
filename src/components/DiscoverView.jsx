@@ -305,7 +305,7 @@ export default function DiscoverView({
       {exampleCount > 0 && (
         <div className="example-note">
           <p className="small">
-            {t('You are looking at example jobs and applications, to show how Tideline works.')}
+            {t('Only the jobs tagged “Example” and the sample applications are made up, to show how Tideline works. All other jobs are real, live offers.')}
           </p>
           <button
             className="btn btn-small"

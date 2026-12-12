@@ -29,6 +29,9 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
   const newJobs = data.jobs.filter((j) => j.stage === 'inbox' && inChosenPlace(j, search))
   const countFor = (id) => newJobs.filter((j) => feedOf(j) === id).length
   const allOff = feeds.every((f) => feedsOff.includes(f.id))
+  // A feed that answered but found nothing is working: it just has no match right now
+  const isEmptyButWorking = (f) => countFor(f.id) === 0 && !feedsOff.includes(f.id) && data.liveSources?.includes(f.name)
+  const anyEmptyButWorking = feeds.some(isEmptyButWorking)
   const full = active.length >= MAX_COUNTRIES
   const [adding, setAdding] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -234,7 +237,11 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
                 type="button"
                 className={`chip feed-chip ${on ? 'on' : ''}`}
                 aria-pressed={on}
-                title={on ? t('Click to hide {name} jobs', { name: f.name }) : t('Click to show {name} jobs', { name: f.name })}
+                title={
+                  isEmptyButWorking(f)
+                    ? t('This feed answered but has no job matching your search and place right now.')
+                    : on ? t('Click to hide {name} jobs', { name: f.name }) : t('Click to show {name} jobs', { name: f.name })
+                }
                 onClick={() => toggleFeed(f.id)}
               >
                 <span className="feed-switch" aria-hidden="true" />
@@ -245,6 +252,7 @@ export default function LivePanel({ data, setData, cvSkills, refreshLive, syncin
           })}
         </div>
       </div>
+      {anyEmptyButWorking && <p className="muted tiny live-lang">{t('A feed showing 0 is working: it has no job matching your search and place right now.')}</p>}
       {allOff && <p className="muted small live-lang">{t('Every feed is off. Turn one on to see and refresh jobs.')}</p>}
 
       {cvSearch && (
