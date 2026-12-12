@@ -3,6 +3,7 @@ import { BOARD_STAGES } from '../lib/stages.js'
 import { daysUntil, formatDate } from '../lib/dates.js'
 import { tideScore } from '../lib/scoring.js'
 import { useT, useLang } from '../lib/i18n.js'
+import { isExampleJob } from '../data/sampleData.js'
 
 export default function BoardView({ data, cvSkills, moveJob, updateJob, openLetter }) {
   const t = useT()
@@ -23,6 +24,9 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
         <div>
           <h1>{t('Pipeline')}</h1>
           <p className="muted">{t('Drag a card to move it. Moving to “Applied” sets a follow-up in 7 days.')}</p>
+          {data.jobs.some(isExampleJob) && (
+            <p className="muted small">{t('Cards tagged “Example” are made up, to show how the Pipeline works. Remove them on the Discover page.')}</p>
+          )}
         </div>
       </header>
 
@@ -60,6 +64,7 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
                       <b>{job.company}</b>
                       <span className="mini-score">{score}</span>
                     </div>
+                    {isExampleJob(job) && <span className="tag tag-example">{t('Example')}</span>}
                     <div className="small">{job.title}</div>
                     {job.appliedAt && <div className="muted tiny">{t('Applied {date}', { date: formatDate(job.appliedAt, lang) })}</div>}
                     {due !== null && (
