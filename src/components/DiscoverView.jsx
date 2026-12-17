@@ -256,11 +256,11 @@ export default function DiscoverView({
           <p className="hero-sub">
             {plural(t, ranked.length, '{n} new job, sorted by your tide score.', '{n} new jobs, sorted by your tide score.')}
           </p>
-          <p className="small">
+          <p className="small muted" style={{ margin: '14px 0 26px' }}>
             {t('New: a free CV robot check. See if a hiring robot can read your CV.')}{' '}
             <button
               onClick={onAddCv}
-              style={{ border: 0, background: 'none', padding: 0, color: 'inherit', font: 'inherit', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
+              style={{ border: 0, background: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline', cursor: 'pointer' }}
             >
               {t('Check my CV')}
             </button>
