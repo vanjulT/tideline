@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { downloadJson } from '../lib/storage.js'
 import { ACCEPTED, readCvFile } from '../lib/cvReader.js'
 import { suggestSearch } from '../lib/cvSearch.js'
+import { checkCv } from '../lib/atsCheck.js'
 import { useT } from '../lib/i18n.js'
 
 export default function ProfileView({ data, setData, cvSkills, resetSample, findJobsForCv }) {
@@ -13,6 +14,7 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
   const [dragging, setDragging] = useState(false)
 
   const suggested = suggestSearch(data.profile.cvText, cvSkills)
+  const ats = data.profile.cvText.trim() ? checkCv(data.profile.cvText) : null
 
   function setProfile(key, value) {
     setData((d) => ({ ...d, profile: { ...d.profile, [key]: value } }))
@@ -130,6 +132,26 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
             <button className="btn btn-coral" onClick={() => findJobsForCv(suggested)} disabled={!data.profile.cvText.trim()}>
               {t('Find jobs for my CV')}
             </button>
+          </section>
+
+          <section className="card">
+            <h3>{t('CV robot check (ATS)')}</h3>
+            {ats ? (
+              <>
+                <p className="small">
+                  <b>{ats.score} / 100</b> — {t('Can a hiring robot read your CV?')}
+                </p>
+                <div className="stack">
+                  {ats.checks.map((c) => (
+                    <p key={c.id} className={`cv-message small ${c.ok ? 'ok' : 'bad'}`} style={{ margin: 0 }}>
+                      {c.ok ? '✓' : '✗'} {t(c.message)}
+                    </p>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="muted small">{t('Upload or paste your CV to check it.')}</p>
+            )}
           </section>
 
           <section className="card">
