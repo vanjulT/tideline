@@ -93,7 +93,7 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
                 {t('Choose file')}
               </button>
               {hasCv && (
-                <button className="btn" onClick={removeCv} disabled={reading}>
+                <button className="btn danger" onClick={removeCv} disabled={reading}>
                   {t('Remove my CV')}
                 </button>
               )}
