@@ -5,14 +5,19 @@ const HEADINGS = {
   experience: ['experience', 'expérience', 'work history', 'employment'],
   education: ['education', 'formation', 'études', 'etudes', 'diplômes'],
   skills: ['skills', 'compétences', 'competences'],
-  profile: ['profile', 'profil', 'summary', 'résumé', 'à propos'],
+}
+
+// Removes accents, so "Expérience" and "Experience" count the same
+function plain(text) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
 
 function hasHeading(lines, words) {
+  const wanted = words.map(plain)
   return lines.some((line) => {
-    const clean = line.trim().toLowerCase()
-    // A heading is a short line, not a whole sentence
-    return clean.length > 0 && clean.length < 40 && words.some((w) => clean.startsWith(w))
+    const clean = plain(line.trim())
+    // A heading is a short line, not a whole sentence. "Technical Skills" counts too.
+    return clean.length > 0 && clean.length < 40 && wanted.some((w) => clean.includes(w))
   })
 }
 
@@ -30,13 +35,6 @@ export function checkCv(text) {
     /[\w.+-]+@[\w-]+\.[\w.-]+/.test(text),
     'Your email address is in the text.',
     'No email address found. Put it near the top as plain text.',
-  )
-
-  add(
-    'phone',
-    /(\+?\d[\d\s.()-]{8,}\d)/.test(text),
-    'A phone number is in the text.',
-    'No phone number found. Many recruiters call first.',
   )
 
   add(
