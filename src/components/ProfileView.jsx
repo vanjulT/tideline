@@ -88,9 +88,16 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
               <b>{reading ? t('Reading your CV…') : t('Drop your CV here')}</b>
               <p className="muted small">{t('PDF, Word (.docx) or text file')}</p>
             </div>
-            <button className="btn" onClick={() => cvInput.current.click()} disabled={reading}>
-              {t('Choose file')}
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button className="btn" onClick={() => cvInput.current.click()} disabled={reading}>
+                {t('Choose file')}
+              </button>
+              {hasCv && (
+                <button className="btn" onClick={removeCv} disabled={reading}>
+                  {t('Remove my CV')}
+                </button>
+              )}
+            </div>
             <input
               ref={cvInput}
               type="file"
@@ -103,14 +110,6 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
             />
           </div>
           {cvMessage && <p className={`cv-message small ${cvMessage.ok ? 'ok' : 'bad'}`}>{cvMessage.text}</p>}
-
-          {hasCv && (
-            <p>
-              <button className="btn btn-ghost danger" onClick={removeCv}>
-                {t('Remove my CV')}
-              </button>
-            </p>
-          )}
 
           <label className="field">
             <span>{t('Your name')}</span>
