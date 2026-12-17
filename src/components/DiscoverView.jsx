@@ -271,7 +271,7 @@ export default function DiscoverView({
             </button>
           </div>
           <p className="small muted" style={{ margin: '16px 0 0' }}>
-            {t('New: a free CV robot check. See if a hiring robot can read your CV.')}{' '}
+            {t('New: A free CV robot check. See if a hiring robot can read your CV.')}{' '}
             <button
               onClick={onAddCv}
               style={{ border: 0, background: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline', cursor: 'pointer' }}
