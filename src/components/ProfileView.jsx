@@ -13,8 +13,9 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
   const [cvMessage, setCvMessage] = useState(null)
   const [dragging, setDragging] = useState(false)
 
+  const hasCv = data.profile.cvText.trim().length > 0
   const suggested = suggestSearch(data.profile.cvText, cvSkills)
-  const ats = data.profile.cvText.trim() ? checkCv(data.profile.cvText) : null
+  const ats = hasCv ? checkCv(data.profile.cvText) : null
 
   function setProfile(key, value) {
     setData((d) => ({ ...d, profile: { ...d.profile, [key]: value } }))
@@ -33,6 +34,12 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
     } finally {
       setReading(false)
     }
+  }
+
+  function removeCv() {
+    if (!window.confirm(t('Remove your CV from Tideline? Your jobs and letters stay.'))) return
+    setData((d) => ({ ...d, profile: { ...d.profile, cvText: '', cvFileName: '' } }))
+    setCvMessage({ ok: true, text: t('Your CV was removed.') })
   }
 
   function importFile(e) {
@@ -97,6 +104,14 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
           </div>
           {cvMessage && <p className={`cv-message small ${cvMessage.ok ? 'ok' : 'bad'}`}>{cvMessage.text}</p>}
 
+          {hasCv && (
+            <p>
+              <button className="btn btn-ghost danger" onClick={removeCv}>
+                {t('Remove my CV')}
+              </button>
+            </p>
+          )}
+
           <label className="field">
             <span>{t('Your name')}</span>
             <input className="input" value={data.profile.name} onChange={(e) => setProfile('name', e.target.value)} placeholder={t('Used to sign letters and emails')} />
@@ -129,7 +144,7 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
               <br />
               {t('Tideline searches for it in English and French, then puts the jobs that use your skills at the top.')}
             </p>
-            <button className="btn btn-coral" onClick={() => findJobsForCv(suggested)} disabled={!data.profile.cvText.trim()}>
+            <button className="btn btn-coral" onClick={() => findJobsForCv(suggested)} disabled={!hasCv}>
               {t('Find jobs for my CV')}
             </button>
           </section>
