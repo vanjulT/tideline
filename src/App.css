@@ -156,6 +156,9 @@ h3::before { position: absolute; inset: 1px auto 1px 0; width: 3px; background: 
 /* No CV yet: the yellow card invites you to add one */
 .cv-ticket-title { font: 720 1.9rem/1.05 var(--display); }
 .cv-ticket .match-ticket-role { white-space: normal; overflow: visible; text-overflow: clip; }
+.ats-ticket { min-height: 0; gap: 3px; width: 100%; max-width: 372px; margin-top: 20px; cursor: pointer; }
+.ats-ticket-title { font: 720 1.35rem/1.1 var(--display); }
+.ats-ticket .match-ticket-role { margin-top: 4px; font-weight: 600; white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* Example jobs for new visitors */
 .example-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--signal); background: var(--inset); }

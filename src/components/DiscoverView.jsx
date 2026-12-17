@@ -256,15 +256,6 @@ export default function DiscoverView({
           <p className="hero-sub">
             {plural(t, ranked.length, '{n} new job, sorted by your tide score.', '{n} new jobs, sorted by your tide score.')}
           </p>
-          <p className="small muted" style={{ margin: '14px 0 26px' }}>
-            {t('New: a free CV robot check. See if a hiring robot can read your CV.')}{' '}
-            <button
-              onClick={onAddCv}
-              style={{ border: 0, background: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline', cursor: 'pointer' }}
-            >
-              {t('Check my CV')}
-            </button>
-          </p>
           <div className="hero-actions">
             <button className="btn" onClick={() => setShowTune((s) => !s)} aria-expanded={showTune}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -279,6 +270,11 @@ export default function DiscoverView({
               {t('Add a job')}
             </button>
           </div>
+          <button className="match-ticket ats-ticket" onClick={onAddCv}>
+            <span className="match-ticket-label">{t('New')}</span>
+            <span className="ats-ticket-title">{t('CV robot check')}</span>
+            <span className="match-ticket-role">{t('See if a hiring robot can read your CV.')}</span>
+          </button>
         </div>
         {!hasCv ? (
           <button className="match-ticket cv-ticket" onClick={onAddCv}>
