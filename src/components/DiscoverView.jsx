@@ -270,11 +270,15 @@ export default function DiscoverView({
               {t('Add a job')}
             </button>
           </div>
-          <button className="match-ticket ats-ticket" onClick={onAddCv}>
-            <span className="match-ticket-label">{t('New')}</span>
-            <span className="ats-ticket-title">{t('CV robot check')}</span>
-            <span className="match-ticket-role">{t('See if a hiring robot can read your CV.')}</span>
-          </button>
+          <p className="small muted" style={{ margin: '16px 0 0' }}>
+            {t('New: a free CV robot check. See if a hiring robot can read your CV.')}{' '}
+            <button
+              onClick={onAddCv}
+              style={{ border: 0, background: 'none', padding: 0, font: 'inherit', fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline', cursor: 'pointer' }}
+            >
+              {t('Check my CV')}
+            </button>
+          </p>
         </div>
         {!hasCv ? (
           <button className="match-ticket cv-ticket" onClick={onAddCv}>
