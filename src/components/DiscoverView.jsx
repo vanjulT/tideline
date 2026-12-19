@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import JobDetail from './JobDetail.jsx'
 import LivePanel from './LivePanel.jsx'
 import HiringCompanies from './HiringCompanies.jsx'
+import HoldButton from './HoldButton.jsx'
 import { tideScore, PRIORITY_LABELS } from '../lib/scoring.js'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { timeAgo } from '../lib/dates.js'
@@ -316,15 +317,16 @@ export default function DiscoverView({
           <p className="small">
             {t('Only the jobs tagged “Example” and the sample applications are made up, to show how Tideline works. All other jobs are real, live offers.')}
           </p>
-          <button
+          <HoldButton
             className="btn btn-small"
-            onClick={() => {
+            hint={t('Hold to confirm')}
+            onConfirm={() => {
               setSelectedId(null)
               setData((d) => ({ ...d, jobs: d.jobs.filter((j) => !isExampleJob(j)) }))
             }}
           >
             {t('Remove the examples')}
-          </button>
+          </HoldButton>
         </div>
       )}
 

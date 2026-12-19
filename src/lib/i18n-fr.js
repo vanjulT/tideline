@@ -42,6 +42,7 @@ export const FR = {
   'Related jobs': 'Offres proches',
   Examples: 'Exemples',
   Example: 'Exemple',
+  'Hold to confirm': 'Maintenez pour confirmer',
   'Example job, not a real vacancy': 'Offre d’exemple, pas un vrai poste',
   'Cards tagged “Example” are made up, to show how the Pipeline works. Remove them on the Discover page.': 'Les cartes marquées « Exemple » sont inventées, pour montrer comment fonctionne le pipeline. Retirez-les depuis la page Découvrir.',
   'Filter current results…': 'Filtrer les résultats affichés…',

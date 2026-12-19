@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useT } from '../lib/i18n.js'
 
 // Simple line icons (24×24, drawn with the current text colour).
@@ -32,6 +33,48 @@ const NAV = [
 // The top bar: logo, pages, then language, light/dark and "Add a job".
 export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleTheme, lang, setLang, cloud }) {
   const t = useT()
+  const navRef = useRef(null)
+  const lastLeft = useRef(0)
+  const [glide, setGlide] = useState(null)
+
+  // The page marker slides to the open page. Its front edge moves first and the back edge catches up.
+  useLayoutEffect(() => {
+    function place() {
+      const nav = navRef.current
+      const btn = nav?.querySelector('button[aria-current="page"]')
+      if (!btn) return
+      const inset = parseFloat(getComputedStyle(nav).getPropertyValue('--glide-inset')) || 8
+      const left = btn.offsetLeft + inset
+      const right = nav.scrollWidth - (btn.offsetLeft + btn.offsetWidth) + inset
+      const dir = left >= lastLeft.current ? 'right' : 'left'
+      lastLeft.current = left
+      setGlide((g) => ({ left, right, dir, ready: g ? g.ready : false }))
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [view, lang])
+
+  // Turn the slide animation on only after the first position, so the marker does not fly in on load.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setGlide((g) => (g ? { ...g, ready: true } : g)))
+    return () => cancelAnimationFrame(id)
+  }, [glide === null])
+
+  // "Add a job" leans toward the mouse, and its label leans a little further.
+  function lean(e) {
+    if (e.pointerType !== 'mouse') return
+    const r = e.currentTarget.getBoundingClientRect()
+    const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2)
+    const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2)
+    e.currentTarget.style.setProperty('--mx', (dx * 4).toFixed(2))
+    e.currentTarget.style.setProperty('--my', (dy * 3).toFixed(2))
+  }
+  function unlean(e) {
+    e.currentTarget.style.setProperty('--mx', 0)
+    e.currentTarget.style.setProperty('--my', 0)
+  }
+
   const syncTitle = {
     off: t('Everything stays in this browser. Sign in to sync your devices.'),
     syncing: t('Saving to your account…'),
@@ -55,7 +98,7 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
           </span>
         </button>
 
-        <nav className="nav" aria-label={t('Pages')}>
+        <nav className="nav" aria-label={t('Pages')} ref={navRef}>
           {NAV.map((item) => (
             <button
               key={item.id}
@@ -72,6 +115,13 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
               {item.id === 'account' && cloud.session && <span className={`sync-dot ${cloud.status}`} aria-hidden="true" />}
             </button>
           ))}
+          {glide && (
+            <span
+              className={`nav-glide to-${glide.dir} ${glide.ready ? 'ready' : ''}`}
+              style={{ left: glide.left, right: glide.right }}
+              aria-hidden="true"
+            />
+          )}
         </nav>
 
         <div className="top-actions">
@@ -96,11 +146,11 @@ export default function Sidebar({ view, setView, dueCount, onAdd, theme, toggleT
               )}
             </svg>
           </button>
-          <button className="btn btn-coral add-btn" onClick={onAdd} aria-label={t('Add a job')}>
+          <button className="btn btn-coral add-btn" onClick={onAdd} onPointerMove={lean} onPointerLeave={unlean} aria-label={t('Add a job')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            {t('Add a job')}
+            <span className="add-label">{t('Add a job')}</span>
           </button>
         </div>
       </div>

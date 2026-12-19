@@ -148,7 +148,11 @@ h3::before { position: absolute; inset: 1px auto 1px 0; width: 3px; background: 
 }
 .nav button:hover { color: var(--ink); }
 .nav button[aria-current='page'] { color: var(--ink); }
-.nav button[aria-current='page']::after { position: absolute; inset: auto 8px 0; height: 3px; background: var(--signal); content: ''; }
+.nav { position: relative; --glide-inset: 8px; }
+/* The page marker: left and right edges move at different speeds, so it stretches then settles. */
+.nav-glide { position: absolute; bottom: 0; height: 3px; background: var(--signal); pointer-events: none; }
+.nav-glide.ready.to-right { transition: right 0.16s ease-out, left 0.32s cubic-bezier(0.3, 1, 0.4, 1) 0.06s; }
+.nav-glide.ready.to-left { transition: left 0.16s ease-out, right 0.32s cubic-bezier(0.3, 1, 0.4, 1) 0.06s; }
 .nav svg { width: 16px; height: 16px; }
 .nav-count { color: var(--signal); font: 700 0.75rem var(--mono); }
 .nav-short { display: none; }
@@ -207,7 +211,31 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .row { display: flex; gap: 8px; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--muted); }
-.toggle input, .slider-row input { accent-color: var(--signal); }
+.slider-row input { accent-color: var(--signal); }
+/* Switch: the knob stretches while you press, then lands round on the other side. */
+.toggle input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0; width: 38px; height: 22px;
+  border-radius: 11px; background: var(--line); cursor: pointer; transition: background 0.2s;
+}
+.toggle input[type='checkbox']::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 8px; background: var(--paper);
+  transition: left 0.28s cubic-bezier(0.3, 1.4, 0.5, 1), width 0.14s ease-out;
+}
+.toggle input[type='checkbox']:checked { background: var(--signal); }
+.toggle input[type='checkbox']:checked::after { left: 19px; }
+.toggle input[type='checkbox']:active::after { width: 22px; }
+.toggle input[type='checkbox']:checked:active::after { left: 13px; }
+.toggle input[type='checkbox']:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* Hold to confirm */
+.hold-btn { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+.hold-fill { position: absolute; inset: 0; background: var(--signal-surface); transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease-out; }
+.hold-btn.holding .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms) linear; }
+.hold-label { position: relative; }
+
+/* Add a job leans toward the mouse */
+.add-btn { transform: translate(calc(var(--mx, 0) * 1px), calc(var(--my, 0) * 1px)); transition: transform 0.25s ease-out, background 0.15s, border-color 0.15s; }
+.add-label { display: inline-block; transform: translate(calc(var(--mx, 0) * 0.8px), calc(var(--my, 0) * 0.8px)); transition: transform 0.25s ease-out; }
 
 /* Panels */
 .card, .panel { min-width: 0; border: 1px solid var(--line); border-radius: 2px; background: var(--paper); padding: 20px; }
@@ -299,7 +327,9 @@ textarea.input { resize: vertical; line-height: 1.55; }
 .detail-example { display: inline-block; margin-top: 6px; }
 .feed-chip { display: inline-flex; align-items: center; gap: 8px; }
 .feed-switch { position: relative; width: 24px; height: 14px; border-radius: 7px; background: var(--line); transition: background 0.15s; }
-.feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); transition: transform 0.15s; }
+.feed-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 5px; background: var(--paper); transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), width 0.14s ease-out; }
+.feed-chip:active .feed-switch::after { width: 16px; }
+.feed-chip.on:active .feed-switch::after { transform: translateX(4px); }
 .feed-chip.on .feed-switch { background: var(--signal); }
 .feed-chip.on .feed-switch::after { transform: translateX(10px); }
 /* Where: chosen countries as chips, each with its city */
@@ -496,6 +526,8 @@ svg.week-chart { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .live-dot.pulse, .sync-dot.syncing { animation: none; }
   .bar-fill { transition: none; }
+  .nav-glide, .toggle input[type='checkbox']::after, .feed-switch::after, .add-btn, .add-label { transition: none !important; }
+  .add-btn, .add-label { transform: none !important; }
 }
 
 /* Smaller screens */
@@ -509,7 +541,7 @@ svg.week-chart { height: auto; }
   .nav { gap: 0; }
   .nav button { flex: 1 1 auto; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 1px 7px; min-height: 48px; }
   .cv-ticket { min-height: 0; gap: 10px; }
-  .nav button[aria-current='page']::after { inset: auto 4px 0; }
+  .nav { --glide-inset: 4px; }
   .nav-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 0.6rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1; }
   .nav .nav-count { position: absolute; top: 2px; right: 0; font-size: 0.66rem; }
   .nav .sync-dot { position: absolute; top: 4px; right: 4px; }
