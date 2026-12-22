@@ -44,7 +44,7 @@ api/
   company.js           GET  a company's website from its name
   companies.js         GET  companies likely to hire near a French city
   share.js             GET/POST short links to one job
-  auth.js              POST sign up / sign in / delete account
+  auth.js              POST sign up / sign in / delete account / forgot password
   data.js              GET/PUT your synced data (refuses to overwrite a newer save)
   unsubscribe.js       GET/POST the unsubscribe link of the daily email
   cron/daily-alert.js  morning email (called by Vercel cron)
@@ -83,9 +83,9 @@ The server tests use their own empty database and never touch the real one. They
 | `FT_CLIENT_ID`, `FT_CLIENT_SECRET` | francetravail.io (optional) | Companies likely to hire (La Bonne Boîte) |
 | `MONGODB_URI` | MongoDB Atlas connection string | Accounts and sync |
 | `AUTH_SECRET` | long random string (`openssl rand -hex 32`) | Login tokens |
-| `RESEND_API_KEY` | resend.com | Daily email |
+| `RESEND_API_KEY` | resend.com | Daily email, forgot password |
 | `CRON_SECRET` | long random string | Protects the daily email job |
-| `SITE_URL` | `https://www.tideline.fr` | Links in the daily email, including unsubscribe |
+| `SITE_URL` | `https://www.tideline.fr` | Links in the emails (unsubscribe, new password) |
 | `ALERT_FROM` | optional, e.g. `Tideline <alerts@yourdomain.com>` | Sender, once you verify a domain on Resend |
 
 Without your own domain, Resend only sends from `onboarding@resend.dev` to the email address of your Resend account — enough for personal use.

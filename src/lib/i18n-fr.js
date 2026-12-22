@@ -502,4 +502,20 @@ export const FR = {
   'Only jobs with an original ad can be shared.': 'Seules les offres avec une annonce d’origine peuvent être partagées.',
   'This link is not valid.': 'Ce lien n’est pas valide.',
   'This shared job has expired or does not exist.': 'Cette offre partagée a expiré ou n’existe pas.',
+
+  // Forgot password
+  'Forgot your password?': 'Mot de passe oublié ?',
+  'We email you a link to choose a new one.': 'Nous vous envoyons un lien par email pour en choisir un nouveau.',
+  'Send the link': 'Envoyer le lien',
+  'Back to sign in': 'Retour à la connexion',
+  'If this email has an account, a link is on its way. It works for 1 hour. Check your spam folder too.':
+    'Si un compte existe avec cet email, un lien est en route. Il fonctionne pendant 1 heure. Regardez aussi dans vos spams.',
+  'Choose a new password': 'Choisir un nouveau mot de passe',
+  'New password': 'Nouveau mot de passe',
+  'At least 8 characters. All your devices will be signed out.': 'Au moins 8 caractères. Tous vos appareils seront déconnectés.',
+  'Save the new password': 'Enregistrer le nouveau mot de passe',
+  'Ask for a new link': 'Demander un nouveau lien',
+  'Your password is changed. Sign in with the new one.': 'Votre mot de passe est changé. Connectez-vous avec le nouveau.',
+  'This link has expired or was already used. Ask for a new one.': 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.',
+  'Password emails are not set up yet.': 'Les emails de mot de passe ne sont pas encore configurés.',
 }

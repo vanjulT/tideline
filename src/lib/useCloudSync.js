@@ -209,6 +209,18 @@ export function useCloudSync(data, setData, prepare) {
     setSessionState(next)
   }
 
+  // Emails a link to choose a new password
+  function forgotPassword(email, lang) {
+    return api('/api/auth', { method: 'POST', body: { action: 'forgot', email, lang } })
+  }
+
+  // token: from that link. Every device is signed out, this one too.
+  async function resetPassword(token, password) {
+    const { email } = await api('/api/auth', { method: 'POST', body: { action: 'reset', token, password } })
+    signOut()
+    return email
+  }
+
   function signOut() {
     clearTimeout(timer.current)
     storeSession(null)
@@ -223,5 +235,5 @@ export function useCloudSync(data, setData, prepare) {
     signOut()
   }
 
-  return { session, status, error, lastSync, signIn, signOut, deleteAccount, syncNow }
+  return { session, status, error, lastSync, signIn, signOut, forgotPassword, resetPassword, deleteAccount, syncNow }
 }

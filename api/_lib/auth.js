@@ -1,6 +1,6 @@
 // Passwords and login tokens, using only Node's built-in crypto (no extra packages).
 // Needs AUTH_SECRET in Vercel: a long random string that signs the login tokens.
-import { randomBytes, scrypt, timingSafeEqual, createHmac } from 'node:crypto'
+import { randomBytes, scrypt, timingSafeEqual, createHash, createHmac } from 'node:crypto'
 import { promisify } from 'node:util'
 import { HttpError } from './db.js'
 
@@ -62,6 +62,26 @@ export function requireUser(req) {
   const user = readToken(header.replace(/^Bearer\s+/i, ''))
   if (!user) throw new HttpError(401, 'You are signed out. Sign in again.')
   return user
+}
+
+// A login token carries its end date, so we know when it was made. Logins from before a password
+// change stop working: whoever knew the old password is signed out too.
+export async function requireAccount(req, db) {
+  const session = requireUser(req)
+  const account = await db.collection('users').findOne({ _id: session.uid })
+  const madeAt = session.exp - TOKEN_DAYS * 86400000
+  if (!account || madeAt < (account.passwordChangedAt ?? 0)) throw new HttpError(401, 'You are signed out. Sign in again.')
+  return session
+}
+
+// The secret in a "forgot password" link. Only its hash is stored, so someone who could read the
+// database still couldn't use the links.
+export function newResetToken() {
+  return randomBytes(32).toString('base64url')
+}
+
+export function resetTokenHash(token) {
+  return createHash('sha256').update(String(token)).digest('hex')
 }
 
 // The "Unsubscribe" link in the daily email works without signing in, so it carries its own

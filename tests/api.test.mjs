@@ -113,6 +113,42 @@ test('daily email: sent once, with a working unsubscribe link', options, async (
   }
 })
 
+test('forgot password: one link, one use, and old logins stop working', options, async () => {
+  const post = (body) => call(auth, { method: 'POST', body })
+  const oldToken = (await post({ action: 'login', ...login })).body.token
+  const realFetch = globalThis.fetch
+  const emails = []
+  globalThis.fetch = async (url, init) => (emails.push(JSON.parse(init.body)), Response.json({}))
+  let answers
+  try {
+    answers = await Promise.all([login.email, 'nobody@test.dev'].map((email) => post({ action: 'forgot', email, lang: 'fr' })))
+  } finally {
+    globalThis.fetch = realFetch
+  }
+  assert.deepEqual(answers[0], answers[1]) // doesn't tell whether the account exists
+  assert.deepEqual(emails.map((e) => e.to), [login.email])
+  const token = emails[0].html.match(/https:\/\/site\.test\/#reset=([\w-]+)/)[1]
+  assert.equal(await db.collection('password_resets').countDocuments({ _id: token }), 0) // only a hash is stored
+
+  const next = 'test-pass-2'
+  assert.equal((await post({ action: 'reset', token: 'wrong', password: next })).status, 400)
+  assert.equal((await post({ action: 'reset', token: { $ne: 1 }, password: next })).status, 400)
+  assert.equal((await post({ action: 'reset', token, password: 'short' })).status, 400) // doesn't use the link up
+  assert.deepEqual((await post({ action: 'reset', token, password: next })).body, { email: login.email })
+  assert.equal((await post({ action: 'reset', token, password: 'test-pass-3' })).status, 400)
+
+  assert.equal((await post({ action: 'login', ...login })).status, 401)
+  assert.equal((await call(dataApi, { token: oldToken })).status, 401)
+  login.password = next
+  const fresh = await post({ action: 'login', ...login })
+  assert.equal((await call(dataApi, { token: fresh.body.token })).status, 200)
+
+  const { resetTokenHash } = await import('../api/_lib/auth.js')
+  const uid = (await db.collection('users').findOne({ email: login.email }))._id
+  await db.collection('password_resets').insertOne({ _id: resetTokenHash('old'), uid, expiresAt: new Date(Date.now() - 1000) })
+  assert.equal((await post({ action: 'reset', token: 'old', password: next })).status, 400)
+})
+
 test('deleting an account removes everything, and an old login cannot bring it back', options, async () => {
   const { token } = (await call(auth, { method: 'POST', body: { action: 'login', ...login } })).body
   assert.equal((await call(auth, { method: 'POST', body: { action: 'delete', ...login, password: 'wrong-pass' } })).status, 401)

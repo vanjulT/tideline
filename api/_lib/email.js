@@ -16,6 +16,25 @@ export async function sendEmail({ to, subject, html, headers }) {
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
+// The "forgot password" email
+export function resetEmail({ link, lang }) {
+  const fr = lang === 'fr'
+  return {
+    subject: fr ? 'Tideline : choisissez un nouveau mot de passe' : 'Tideline: choose a new password',
+    html: `
+  <div style="background:#eaf2fa;padding:24px">
+    <table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;padding:24px">
+      <tr><td style="font-family:Arial,sans-serif;color:#0b2440;font-size:15px;line-height:1.5">
+        <div style="font-size:22px;font-weight:800">Tideline</div>
+        <p>${fr ? 'Vous avez demandé un nouveau mot de passe. Ce lien fonctionne une fois, pendant 1 heure.' : 'You asked for a new password. This link works once, for 1 hour.'}</p>
+        <p style="margin:22px 0"><a href="${esc(link)}" style="background:#ffb020;color:#2b1a00;padding:10px 18px;border-radius:20px;font-weight:700;text-decoration:none">${fr ? 'Choisir un nouveau mot de passe' : 'Choose a new password'}</a></p>
+        <p style="font-size:13px;color:#4b6584">${fr ? 'Ce n’était pas vous ? Ignorez cet email : votre mot de passe ne change pas.' : 'Wasn’t you? Ignore this email: your password stays the same.'}</p>
+      </td></tr>
+    </table>
+  </div>`,
+  }
+}
+
 // A simple email that looks fine in Gmail, Outlook and Apple Mail (tables, inline styles).
 export function alertEmailHtml({ jobs, keywords, city, lang, siteUrl, stopUrl }) {
   const fr = lang === 'fr'

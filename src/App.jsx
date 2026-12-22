@@ -45,9 +45,26 @@ function startData() {
   return prepare(loadData() ?? makeSampleData())
 }
 
+const readResetToken = () => window.location.hash.match(/^#reset=([\w-]+)$/)?.[1] ?? null
+
 export default function App() {
   const [data, setData] = useState(startData)
-  const [view, setView] = useState('discover')
+  // The link in the "forgot password" email: tideline.fr/#reset=…
+  const [resetToken, setResetToken] = useState(readResetToken)
+  const [view, setView] = useState(resetToken ? 'account' : 'discover')
+  useEffect(() => {
+    // Take the secret out of the address bar, and notice a link opened while Tideline is already open
+    const onHash = () => {
+      const token = readResetToken()
+      if (!token) return
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      setResetToken(token)
+      setView('account')
+    }
+    onHash()
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [letterJobId, setLetterJobId] = useState(null)
   const [showAdd, setShowAdd] = useState(false)
   const [theme, setTheme] = useState(startTheme)
@@ -261,7 +278,7 @@ export default function App() {
             resetSample={() => setData((d) => prepare({ ...makeSampleData(), search: d.search, lang: d.lang, alerts: d.alerts }))}
           />
         )}
-        {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} />}
+        {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} resetToken={resetToken} onResetDone={() => setResetToken(null)} />}
       </main>
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
       <SharedJob jobs={data.jobs} onAdd={(job) => addJob(job, 'saved')} />

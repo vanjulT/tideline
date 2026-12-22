@@ -5,23 +5,18 @@
 // baseUpdatedAt is the version this browser last saw. If another device has saved since then,
 // nothing is overwritten: the answer is 409 with the newer data, and the browser merges the two.
 import { getDb, handle, HttpError } from './_lib/db.js'
-import { requireUser } from './_lib/auth.js'
+import { requireAccount, requireUser } from './_lib/auth.js'
 
 const MAX_BYTES = 2_000_000
 
 export default handle(async (req, res) => {
-  const user = requireUser(req)
+  requireUser(req) // no valid login: answer before asking the database anything
   const db = await getDb()
+  const user = await requireAccount(req, db) // the account still exists, with the same password
   const store = db.collection('userData')
-
-  // A login token lasts 60 days, so it can outlive a deleted account
-  async function checkAccountExists() {
-    if (!(await db.collection('users').findOne({ _id: user.uid }))) throw new HttpError(401, 'You are signed out. Sign in again.')
-  }
 
   if (req.method === 'GET') {
     const doc = await store.findOne({ _id: user.uid })
-    if (!doc) await checkAccountExists()
     return res.status(200).json({ data: doc?.data ?? null, updatedAt: doc?.updatedAt ?? 0 })
   }
 
@@ -44,7 +39,6 @@ export default handle(async (req, res) => {
     if (current) return conflict(current)
 
     // First save of this account
-    await checkAccountExists()
     try {
       await store.insertOne({ _id: user.uid, ...fields })
     } catch (err) {

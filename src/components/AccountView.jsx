@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useT, useLang } from '../lib/i18n.js'
 import { placesLabel } from '../lib/liveJobs.js'
 
-export default function AccountView({ data, setData, cloud }) {
+export default function AccountView({ data, setData, cloud, resetToken, onResetDone }) {
   const t = useT()
   const lang = useLang()
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState('login') // login | signup | forgot
+  const [notice, setNotice] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -27,6 +28,44 @@ export default function AccountView({ data, setData, cloud }) {
     } catch (err) {
       setError(t(err.message))
     } finally {
+      setBusy(false)
+    }
+  }
+
+  function changeMode(next) {
+    setMode(next)
+    setError('')
+    setNotice('')
+  }
+
+  async function askForLink(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await cloud.forgotPassword(email, lang)
+      setNotice(t('If this email has an account, a link is on its way. It works for 1 hour. Check your spam folder too.'))
+    } catch (err) {
+      setError(t(err.message))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveNewPassword(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      setEmail(await cloud.resetPassword(resetToken, password))
+      onResetDone()
+      changeMode('login')
+      setNotice(t('Your password is changed. Sign in with the new one.'))
+    } catch (err) {
+      setError(t(err.message))
+    } finally {
+      setPassword('')
       setBusy(false)
     }
   }
@@ -69,13 +108,56 @@ export default function AccountView({ data, setData, cloud }) {
       </header>
 
       <div className="account-grid">
-        {!cloud.session ? (
+        {resetToken ? (
+          <section className="card">
+            <h3>{t('Choose a new password')}</h3>
+            <form onSubmit={saveNewPassword}>
+              <label className="field">
+                <span>{t('New password')}</span>
+                <input className="input" type="password" autoComplete="new-password" required minLength={8} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+              </label>
+              <p className="muted small">{t('At least 8 characters. All your devices will be signed out.')}</p>
+              {error && <p className="form-error small" role="alert">{error}</p>}
+              <div className="row">
+                <button className="btn btn-coral" type="submit" disabled={busy}>{busy ? t('Please wait…') : t('Save the new password')}</button>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={() => {
+                    onResetDone()
+                    setPassword('')
+                    changeMode('forgot')
+                  }}
+                >
+                  {t('Ask for a new link')}
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : !cloud.session && mode === 'forgot' ? (
+          <section className="card">
+            <h3>{t('Forgot your password?')}</h3>
+            <form onSubmit={askForLink}>
+              <label className="field">
+                <span>{t('Email')}</span>
+                <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              </label>
+              <p className="muted small">{t('We email you a link to choose a new one.')}</p>
+              {notice && <p className="cv-message small ok" role="status">{notice}</p>}
+              {error && <p className="form-error small" role="alert">{error}</p>}
+              <div className="row">
+                <button className="btn btn-coral" type="submit" disabled={busy}>{busy ? t('Please wait…') : t('Send the link')}</button>
+                <button className="btn btn-ghost" type="button" onClick={() => changeMode('login')}>{t('Back to sign in')}</button>
+              </div>
+            </form>
+          </section>
+        ) : !cloud.session ? (
           <section className="card">
             <div className="chips account-tabs" role="tablist">
-              <button role="tab" aria-selected={mode === 'login'} className={`chip ${mode === 'login' ? 'on' : ''}`} onClick={() => setMode('login')}>
+              <button role="tab" aria-selected={mode === 'login'} className={`chip ${mode === 'login' ? 'on' : ''}`} onClick={() => changeMode('login')}>
                 {t('Sign in')}
               </button>
-              <button role="tab" aria-selected={mode === 'signup'} className={`chip ${mode === 'signup' ? 'on' : ''}`} onClick={() => setMode('signup')}>
+              <button role="tab" aria-selected={mode === 'signup'} className={`chip ${mode === 'signup' ? 'on' : ''}`} onClick={() => changeMode('signup')}>
                 {t('Create account')}
               </button>
             </div>
@@ -98,10 +180,16 @@ export default function AccountView({ data, setData, cloud }) {
               </label>
               {mode === 'signup' && <p className="muted small">{t('At least 8 characters. This browser’s jobs and CV will be saved to your new account.')}</p>}
               {mode === 'login' && <p className="muted small">{t('Your account’s saved data will replace what is in this browser.')}</p>}
+              {notice && <p className="cv-message small ok" role="status">{notice}</p>}
               {(error || cloud.error) && <p className="form-error small" role="alert">{error || t(cloud.error)}</p>}
               <button className="btn btn-coral" type="submit" disabled={busy}>
                 {busy ? t('Please wait…') : mode === 'signup' ? t('Create account') : t('Sign in')}
               </button>
+              {mode === 'login' && (
+                <p className="small">
+                  <button type="button" className="link-btn" onClick={() => changeMode('forgot')}>{t('Forgot your password?')}</button>
+                </p>
+              )}
             </form>
           </section>
         ) : (
