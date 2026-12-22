@@ -5,7 +5,7 @@ import { tideScore } from '../lib/scoring.js'
 import { useT, useLang } from '../lib/i18n.js'
 import { isExampleJob } from '../data/sampleData.js'
 
-export default function BoardView({ data, cvSkills, moveJob, updateJob, openLetter }) {
+export default function BoardView({ data, cvSkills, moveJob, updateJob, deleteJob, openLetter }) {
   const t = useT()
   const lang = useLang()
   const [dragOver, setDragOver] = useState(null)
@@ -87,16 +87,22 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, openLett
                       <button className="mini-btn" onClick={() => setOpenId(isOpen ? null : job.id)}>
                         {isOpen ? t('Close') : t('Notes')}
                       </button>
-                      <button className="mini-btn" onClick={() => openLetter(job.id)} title={t('Cover letter')}>✎</button>
+                      <button className="mini-btn" onClick={() => openLetter(job.id)} title={t('Cover letter')} aria-label={t('Cover letter')}>✎</button>
+                      {job.url && (
+                        <a className="mini-btn" href={job.url} target="_blank" rel="noreferrer" title={t('Open the original ad')} aria-label={t('Open the original ad')}>↗</a>
+                      )}
                     </div>
 
                     {isOpen && (
-                      <textarea
-                        className="input notes"
-                        placeholder={t('Who did you talk to? What did they say?')}
-                        value={job.notes}
-                        onChange={(e) => updateJob(job.id, { notes: e.target.value })}
-                      />
+                      <>
+                        <textarea
+                          className="input notes"
+                          placeholder={t('Who did you talk to? What did they say?')}
+                          value={job.notes ?? ''}
+                          onChange={(e) => updateJob(job.id, { notes: e.target.value })}
+                        />
+                        <button className="link-danger" onClick={() => deleteJob(job.id)}>{t('Delete this job')}</button>
+                      </>
                     )}
                   </div>
                 )

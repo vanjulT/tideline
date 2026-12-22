@@ -124,6 +124,8 @@ export default function DiscoverView({
   const filters = data.filters ?? DEFAULT_FILTERS
   const [showRefine, setShowRefine] = useState(false)
   const activeFilters = countActive(filters)
+  // The first search: no live job here yet, so show grey rows instead of "no jobs"
+  const firstLoad = syncing && !inbox.some(feedOf)
   const showCountry = countries.length > 1
   // "Near Nice"; with several countries, or a whole country, just "Near me"
   const nearCity =
@@ -415,8 +417,19 @@ export default function DiscoverView({
         />
       )}
 
+      {firstLoad && (
+        <section className="panel skeleton" role="status" aria-label={t('Searching…')}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton-row" aria-hidden="true">
+              <span className="skeleton-tile" />
+              <span className="skeleton-lines"><i /><i /></span>
+            </div>
+          ))}
+        </section>
+      )}
+
       {ranked.length === 0 ? (
-        search.trim() ? (
+        firstLoad ? null : search.trim() ? (
           // The box above only filters the jobs already here. Offer a real live search for the same words.
           <div className="empty card">
             <p>{t('None of the jobs here match “{q}”. This box only filters the jobs already in your list.', { q: search.trim() })}</p>

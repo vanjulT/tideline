@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CITIES } from '../lib/liveJobs.js'
 import { useT } from '../lib/i18n.js'
+import { useDebounced } from '../lib/useDebounced.js'
 
 // Companies near you that are likely to hire in the next 6 months (France Travail's
 // La Bonne Boîte). They may have no job ad online, so this is for spontaneous applications.
@@ -11,14 +12,17 @@ export default function HiringCompanies({ search }) {
   const [state, setState] = useState({ loading: false, companies: [], hits: 0, page: 1, error: '', ready: true })
 
   const city = (CITIES.find((c) => c.code === search.commune)?.name ?? 'Nice').replace(/\s*\(.*\)/, '')
-  const job = search.keywords.trim() || 'développeur'
+  const job = useDebounced(search.keywords.trim() || 'développeur')
+  const latest = useRef(0) // answers can arrive out of order: only the last request counts
 
   async function load(page) {
+    const request = ++latest.current
     setState((s) => ({ ...s, loading: true, error: '' }))
     try {
       const params = new URLSearchParams({ job, citycode: search.commune, distance: String(search.distance), page: String(page) })
       const r = await fetch(`/api/companies?${params}`)
       const json = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : { error: `HTTP ${r.status}` }
+      if (request !== latest.current) return
       setState((s) => ({
         loading: false,
         ready: json.ready !== false,
@@ -28,6 +32,7 @@ export default function HiringCompanies({ search }) {
         companies: page === 1 ? json.companies ?? [] : [...s.companies, ...(json.companies ?? [])],
       }))
     } catch {
+      if (request !== latest.current) return
       setState((s) => ({ ...s, loading: false, error: t('Could not reach the server.') }))
     }
   }

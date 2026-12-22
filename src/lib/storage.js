@@ -18,12 +18,42 @@ export function localSavedAt() {
   }
 }
 
+// Returns false when the browser could not save (storage full or blocked).
 export function saveData(data, stamp = Date.now()) {
   try {
     localStorage.setItem(KEY, JSON.stringify(data))
     localStorage.setItem(`${KEY}-saved-at`, String(stamp))
+    return true
   } catch {
-    // Storage can be full or blocked. The app still works for this visit.
+    return false // The app still works for this visit
+  }
+}
+
+// Which version of your account's data this browser last had (see useCloudSync.js)
+const SYNC_KEY = `${KEY}-sync`
+
+export function loadSyncPoint(email) {
+  try {
+    const point = JSON.parse(localStorage.getItem(SYNC_KEY))
+    return point?.email === email ? point : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSyncPoint(point) {
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify(point))
+  } catch {
+    // Without it, the newer copy wins at the next start
+  }
+}
+
+export function clearSyncPoint() {
+  try {
+    localStorage.removeItem(SYNC_KEY)
+  } catch {
+    // Storage blocked: nothing was saved
   }
 }
 

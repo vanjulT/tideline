@@ -24,7 +24,7 @@ const amount = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(
 
 // Only the public parts of a job ad: never notes, dates you applied, or anything about you
 function publicJob(job = {}) {
-  const url = text(job.url, 600)
+  const url = text(job.url, 2000)
   return {
     title: text(job.title, 160) || 'Job offer',
     company: text(job.company, 120),
@@ -49,14 +49,15 @@ export default handle(async (req, res) => {
   if (req.method === 'POST') {
     // Anyone can share a job, so limit how many links one visitor can make per hour
     await rateLimit(`share-ip:${callerIp(req)}`, 30, 3600)
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {}
-    const job = publicJob(body.job)
+    const job = publicJob(req.body?.job ?? {})
     if (!job.url) throw new HttpError(400, 'Only jobs with an original ad can be shared.')
     // Same code as the browser made: the link it already copied now works
     const id = shareId(job.url)
+    // The first copy stays: sharing it again only keeps the link alive for longer. Otherwise anyone
+    // could replace the text of a job someone else has already shared.
     await col.updateOne(
       { _id: id },
-      { $set: { job, expiresAt: new Date(Date.now() + DAYS_KEPT * 86400000) }, $setOnInsert: { createdAt: new Date() } },
+      { $set: { expiresAt: new Date(Date.now() + DAYS_KEPT * 86400000) }, $setOnInsert: { job, createdAt: new Date() } },
       { upsert: true },
     )
     return res.status(200).json({ id })

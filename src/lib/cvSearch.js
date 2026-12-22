@@ -26,7 +26,8 @@ const SKILL_HINTS = [
 // Picks the best search for this CV, e.g. "développeur full stack".
 // The search runs in English and French anyway, so the language here does not matter.
 export function suggestSearch(cvText = '', cvSkills = []) {
-  const text = plain(cvText)
+  // "Tableaux de bord" are dashboards in French, not the Tableau software
+  const text = plain(cvText).replace(/tableaux?\s+(de|du|d['’])/g, ' ')
 
   let best = null
   for (const role of ROLES) {

@@ -5,8 +5,9 @@ export function addDays(date, days) {
 }
 
 export function daysSince(date) {
-  if (!date) return 0
-  return Math.floor((Date.now() - new Date(date).getTime()) / DAY)
+  const time = date ? new Date(date).getTime() : NaN
+  if (Number.isNaN(time)) return 0 // no date, or one we can't read
+  return Math.max(0, Math.floor((Date.now() - time) / DAY))
 }
 
 // Days from today until the date (negative means it is in the past).
@@ -19,7 +20,7 @@ export function daysUntil(date) {
 }
 
 export function formatDate(date, lang = 'en') {
-  if (!date) return '—'
+  if (!date || Number.isNaN(new Date(date).getTime())) return '—'
   return new Date(date).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' })
 }
 
@@ -41,5 +42,7 @@ export function weekStart(date) {
   d.setHours(0, 0, 0, 0)
   const day = (d.getDay() + 6) % 7
   d.setDate(d.getDate() - day)
-  return d.toISOString().slice(0, 10)
+  // Not toISOString(): midnight in France is still the day before in UTC, which gave Sunday
+  const two = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
 }

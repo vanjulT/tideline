@@ -2,7 +2,7 @@
 // Salary spread for a job type, from Adzuna's histogram data (yearly salaries,
 // in the country's own currency: euros, rupees, pounds or Swiss francs).
 // Tries the city first, then the whole country if the city has too few ads with a salary.
-import { handle, HttpError } from './_lib/db.js'
+import { callerIp, handle, HttpError, rateLimit } from './_lib/db.js'
 import { bothLanguages, toEnglish } from '../src/lib/translate.js'
 import { COUNTRY_INFO } from './_lib/sources.js'
 
@@ -16,7 +16,7 @@ async function histogram(what, where, country) {
     'content-type': 'application/json',
   })
   if (where) params.set('where', where)
-  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/histogram?${params}`)
+  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/histogram?${params}`, { signal: AbortSignal.timeout(8000) })
   if (!res.ok) throw new Error(`Adzuna answered ${res.status}`)
   const json = await res.json()
   // Each key is the bottom of a salary band, each value the number of ads in that band.
@@ -46,6 +46,8 @@ export default handle(async (req, res) => {
   const keywords = String(req.query.keywords ?? 'développeur').slice(0, 100)
   const city = String(req.query.city ?? (country === 'fr' ? 'Nice' : '')).slice(0, 60)
   const queries = country === 'fr' ? bothLanguages(keywords) : [toEnglish(keywords)]
+
+  await rateLimit(`salary-ip:${callerIp(req)}`, 60, 3600)
 
   // Pick the language that finds the most ads with a salary.
   const pickBest = async (where) => {

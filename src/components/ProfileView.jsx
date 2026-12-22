@@ -5,7 +5,7 @@ import { suggestSearch } from '../lib/cvSearch.js'
 import { checkCv } from '../lib/atsCheck.js'
 import { useT } from '../lib/i18n.js'
 
-export default function ProfileView({ data, setData, cvSkills, resetSample, findJobsForCv }) {
+export default function ProfileView({ data, setData, cvSkills, resetSample, loadBackup, signedIn, findJobsForCv }) {
   const t = useT()
   const backupInput = useRef(null)
   const cvInput = useRef(null)
@@ -50,7 +50,7 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
       try {
         const parsed = JSON.parse(reader.result)
         if (!Array.isArray(parsed.jobs) || !parsed.profile) throw new Error('bad file')
-        setData(parsed)
+        loadBackup(parsed)
         alert(t('Backup loaded.'))
       } catch {
         alert(t('This file is not a Tideline backup.'))
@@ -65,7 +65,9 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
       <header className="view-head">
         <div>
           <h1>{t('My profile')}</h1>
-          <p className="muted">{t('Your CV is read in this browser to match skills and write cover letters. It is never uploaded.')}</p>
+          <p className="muted">{signedIn
+              ? t('Your CV file is read in this browser and never uploaded. Because you are signed in, its text is saved in your account, so your other devices have it too.')
+              : t('Your CV is read in this browser to match skills and write cover letters. It is never uploaded.')}</p>
         </div>
       </header>
 
@@ -158,7 +160,7 @@ export default function ProfileView({ data, setData, cvSkills, resetSample, find
                 <div className="stack">
                   {ats.checks.map((c) => (
                     <p key={c.id} className={`cv-message small ${c.ok ? 'ok' : 'bad'}`} style={{ margin: 0 }}>
-                      {c.ok ? '✓' : '✗'} {t(c.message)}
+                      {c.ok ? '✓' : '✗'} {t(c.message, c.vars)}
                     </p>
                   ))}
                 </div>

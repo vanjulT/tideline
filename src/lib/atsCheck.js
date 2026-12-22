@@ -17,7 +17,7 @@ function hasHeading(lines, words) {
   return lines.some((line) => {
     const clean = plain(line.trim())
     // A heading is a short line, not a whole sentence. "Technical Skills" counts too.
-    return clean.length > 0 && clean.length < 40 && wanted.some((w) => clean.includes(w))
+    return clean.length > 0 && clean.length < 40 && wanted.some((w) => new RegExp(`(?<![a-z])${w}`).test(clean))
   })
 }
 
@@ -27,7 +27,8 @@ export function checkCv(text) {
   const checks = []
 
   function add(id, ok, good, bad) {
-    checks.push({ id, ok, message: ok ? good : bad })
+    // vars: the numbers go in after the sentence is translated
+    checks.push({ id, ok, message: ok ? good : bad, vars: { n: words.length } })
   }
 
   add(
@@ -40,10 +41,10 @@ export function checkCv(text) {
   add(
     'length',
     words.length >= 250 && words.length <= 900,
-    `Good length (${words.length} words).`,
+    'Good length ({n} words).',
     words.length < 250
-      ? `Quite short (${words.length} words). Add your projects and results.`
-      : `Long (${words.length} words). Aim for one page, under 900 words.`,
+      ? 'Quite short ({n} words). Add your projects and results.'
+      : 'Long ({n} words). Aim for one page, under 900 words.',
   )
 
   add(

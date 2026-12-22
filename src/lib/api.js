@@ -19,9 +19,10 @@ export function setSession(session) {
 }
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, body) {
     super(message)
     this.status = status
+    this.body = body
   }
 }
 
@@ -42,6 +43,6 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   const isJson = (res.headers.get('content-type') ?? '').includes('application/json')
   if (!isJson) throw new ApiError(res.status, 'This only works on your Vercel site (or with “npx vercel dev”).')
   const json = await res.json()
-  if (!res.ok) throw new ApiError(res.status, json.error ?? 'Something went wrong.')
+  if (!res.ok) throw new ApiError(res.status, json.error ?? 'Something went wrong.', json)
   return json
 }

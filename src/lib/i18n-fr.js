@@ -458,4 +458,48 @@ export const FR = {
   'This Word file uses an unusual format. Save it again as .docx or PDF.':
     'Ce fichier Word utilise un format inhabituel. Enregistrez-le à nouveau en .docx ou PDF.',
   'This does not look like a Word .docx file.': 'Ce fichier ne ressemble pas à un fichier Word .docx.',
+  'Something went wrong': 'Une erreur est survenue',
+  'Your jobs and CV are still saved in this browser. Reload the page. If it happens again, download a backup first.':
+    'Vos offres et votre CV sont toujours enregistrés dans ce navigateur. Rechargez la page. Si cela recommence, téléchargez d’abord une sauvegarde.',
+  'Reload the page': 'Recharger la page',
+  'This browser could not save your changes: its storage is full or blocked. Download a backup in My profile.':
+    'Ce navigateur n’a pas pu enregistrer vos changements : son stockage est plein ou bloqué. Téléchargez une sauvegarde dans Mon profil.',
+  'Your CV file is read in this browser and never uploaded. Because you are signed in, its text is saved in your account, so your other devices have it too.':
+    'Le fichier de votre CV est lu dans ce navigateur et jamais envoyé. Comme vous êtes connecté, son texte est enregistré dans votre compte, pour vos autres appareils.',
+  'Delete my account': 'Supprimer mon compte',
+  'This deletes your account and everything saved in it, for good. The copy in this browser stays.':
+    'Votre compte et tout ce qu’il contient seront supprimés définitivement. La copie dans ce navigateur reste.',
+  'Your password, to confirm': 'Votre mot de passe, pour confirmer',
+
+  // CV robot check
+  'New: A free CV robot check. See if a hiring robot can read your CV.': 'Nouveau : un test gratuit de votre CV. Vérifiez si un robot de recrutement peut le lire.',
+  'Check my CV': 'Tester mon CV',
+  'Remove your CV from Tideline? Your jobs and letters stay.': 'Retirer votre CV de Tideline ? Vos offres et vos lettres restent.',
+  'Your CV was removed.': 'Votre CV a été retiré.',
+  'Remove my CV': 'Retirer mon CV',
+  'CV robot check (ATS)': 'Test du CV par robot (ATS)',
+  'Can a hiring robot read your CV?': 'Un robot de recrutement peut-il lire votre CV ?',
+  'Upload or paste your CV to check it.': 'Ajoutez ou collez votre CV pour le tester.',
+  'Your email address is in the text.': 'Votre adresse email est dans le texte.',
+  'No email address found. Put it near the top as plain text.': 'Aucune adresse email trouvée. Mettez-la en haut, en texte simple.',
+  'Good length ({n} words).': 'Bonne longueur ({n} mots).',
+  'Quite short ({n} words). Add your projects and results.': 'Plutôt court ({n} mots). Ajoutez vos projets et vos résultats.',
+  'Long ({n} words). Aim for one page, under 900 words.': 'Long ({n} mots). Visez une page, moins de 900 mots.',
+  'An Experience heading was found.': 'Un titre « Expérience » a été trouvé.',
+  'No standard Experience / Expérience heading. Robots look for these exact words.': 'Pas de titre « Expérience » standard. Les robots cherchent ce mot exact.',
+  'An Education heading was found.': 'Un titre « Formation » a été trouvé.',
+  'No standard Education / Formation heading.': 'Pas de titre « Formation » standard.',
+  'A Skills heading was found.': 'Un titre « Compétences » a été trouvé.',
+  'No standard Skills / Compétences heading.': 'Pas de titre « Compétences » standard.',
+  'Dates were found, so jobs and studies can be placed in time.': 'Des dates ont été trouvées : vos emplois et études peuvent être situés dans le temps.',
+  'Very few dates found. Add the years of each job and study.': 'Très peu de dates trouvées. Ajoutez les années de chaque emploi et formation.',
+  'The text is clean, with no strange symbols.': 'Le texte est propre, sans symboles étranges.',
+  'Many strange symbols found. Icons, tables or graphics can confuse robots.': 'Beaucoup de symboles étranges. Les icônes, tableaux ou graphiques peuvent gêner les robots.',
+
+  // Messages from the server
+  'That is too long.': 'C’est trop long.',
+  'Too many tries. Wait a few minutes and try again.': 'Trop d’essais. Attendez quelques minutes et réessayez.',
+  'Only jobs with an original ad can be shared.': 'Seules les offres avec une annonce d’origine peuvent être partagées.',
+  'This link is not valid.': 'Ce lien n’est pas valide.',
+  'This shared job has expired or does not exist.': 'Cette offre partagée a expiré ou n’existe pas.',
 }

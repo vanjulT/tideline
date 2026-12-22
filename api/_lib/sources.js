@@ -12,24 +12,42 @@
 import { bothLanguages, toEnglish } from '../../src/lib/translate.js'
 import { isNearCity } from '../../src/lib/places.js'
 import { cleanSalary } from '../../src/lib/format.js'
+import { nameKey } from '../../src/lib/liveJobs.js'
 
 const env = process.env
 
+// No job site may keep the visitor waiting longer than this: the others' jobs show without it
+const TIMEOUT = 8000
+
 // ---------- helpers ----------
 
-function stripHtml(text = '') {
-  return text
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
+// Named HTML codes that job ads really use (all the numbered ones, like &#8217;, work too)
+const ENTITIES = {
+  nbsp: ' ', amp: '&', apos: "'", quot: '"', lt: '<', gt: '>', hellip: '…', ndash: '–', mdash: '—', bull: '•', middot: '·',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', euro: '€', pound: '£',
+  eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', acirc: 'â', ccedil: 'ç', ugrave: 'ù', ucirc: 'û', ocirc: 'ô', icirc: 'î', iuml: 'ï', Eacute: 'É',
+  auml: 'ä', ouml: 'ö', uuml: 'ü', szlig: 'ß',
+}
+
+function decodeEntities(text) {
+  return text.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi, (all, dec, hex, name) => {
+    if (name) return ENTITIES[name] ?? ENTITIES[name.toLowerCase()] ?? all
+    const code = dec ? Number(dec) : parseInt(hex, 16)
+    return code > 31 && code <= 0x10ffff ? String.fromCodePoint(code) : ' '
+  })
+}
+
+export function stripHtml(text = '') {
+  // Decoded first: some sites send their tags as codes too (&lt;p&gt;)
+  return decodeEntities(decodeEntities(String(text ?? '')))
+    .replace(/<\/?[a-z][^>]*>/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
 function detectRemote(text = '') {
-  const t = text.toLowerCase()
+  // "Pas de télétravail" and "no remote work" say the opposite
+  const t = text.toLowerCase().replace(/(pas de|sans|aucun|no|not|non)\s+(possibilit[ée] de\s+)?(t[ée]l[ée]travail|remote|hybrid|work from home)/g, ' ')
   if (/100\s*%\s*t[ée]l[ée]travail|full[\s-]remote|totalement en t[ée]l[ée]travail|permanent work from home/.test(t)) return 'remote'
   if (/t[ée]l[ée]travail|remote|hybride|hybrid|work from home|\bwfh\b/.test(t)) return 'hybrid'
   return 'onsite'
@@ -92,7 +110,8 @@ export function keywordFilter(keywords = '') {
     .filter((w) => w.length >= 2)
   if (!words.length) return () => true
   const terms = new Set(words.flatMap((w) => [w, ...(SYNONYMS[w] ?? [])]))
-  const regexes = [...terms].map((t) => new RegExp(`(?<![a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
+  // Very short words must match whole: "it" is not the start of "Italian"
+  const regexes = [...terms].map((t) => new RegExp(`(?<![a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${t.length <= 2 ? '(?![a-z0-9])' : ''}`, 'i'))
   return (text) => {
     const t = plain(text)
     return regexes.some((re) => re.test(t))
@@ -208,6 +227,7 @@ async function searchFranceTravail({ keywords, commune, distance }) {
   })
   const res = await fetch(`https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search?${params}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT),
   })
   if (res.status === 204) return []
   if (!res.ok) throw new Error(`answered ${res.status}`)
@@ -217,8 +237,10 @@ async function searchFranceTravail({ keywords, commune, distance }) {
 
 // ---------- Adzuna ----------
 
-export function normalizeAdzuna(o) {
+export function normalizeAdzuna(o, country = 'fr') {
   const text = stripHtml(o.description)
+  // Some ads give an hourly or monthly rate (65, 2080…): only keep yearly amounts
+  const lowest = country === 'in' ? 100000 : 10000
   return {
     externalId: `az-${o.id}`,
     source: 'Adzuna',
@@ -227,9 +249,8 @@ export function normalizeAdzuna(o) {
     location: o.location?.display_name ?? 'France',
     remote: detectRemote(`${o.title ?? ''} ${text}`),
     contract: o.contract_type === 'permanent' ? 'CDI' : o.contract_type === 'contract' ? 'CDD' : '—',
-    // Some ads give an hourly or monthly rate (65, 2080…): only keep yearly amounts
-    salaryMin: o.salary_min >= 10000 ? Math.round(o.salary_min) : null,
-    salaryMax: o.salary_max >= 10000 ? Math.round(o.salary_max) : null,
+    salaryMin: o.salary_min >= lowest ? Math.round(o.salary_min) : null,
+    salaryMax: o.salary_max >= lowest ? Math.round(o.salary_max) : null,
     description: text,
     url: o.redirect_url,
     postedAt: o.created ?? new Date().toISOString(),
@@ -251,10 +272,9 @@ async function searchAdzuna({ keywords, city, distance, country }) {
     params.set('where', city)
     params.set('distance', String(distance))
   }
-  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`)
-  if (!res.ok) throw new Error(`answered ${res.status}`)
-  const json = await res.json()
-  return (json.results ?? []).map(normalizeAdzuna)
+  // The same search is answered from memory for 30 minutes: the free key allows 250 calls a day
+  const json = await getJsonCached(`https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`, false)
+  return (json.results ?? []).map((o) => normalizeAdzuna(o, country))
 }
 
 // ---------- Jooble ----------
@@ -305,6 +325,7 @@ async function searchJooble({ keywords, city, country }) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ keywords, location, page: '1' }),
+    signal: AbortSignal.timeout(TIMEOUT),
   })
   if (res.status === 429) {
     jooblePausedUntil = Date.now() + JOOBLE_HOUR
@@ -391,6 +412,7 @@ async function searchSmartRecruiters({ keywords, country, city }) {
       const params = new URLSearchParams({ country, q: keywords, limit: '50', destination: 'PUBLIC' })
       const res = await fetch(`https://api.smartrecruiters.com/v1/companies/${board}/postings?${params}`, {
         headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(TIMEOUT),
       })
       if (!res.ok) throw new Error(`${board} answered ${res.status}`)
       const json = await res.json()
@@ -433,11 +455,8 @@ async function searchArbeitnow({ keywords, country }) {
   const matches = keywordFilter(keywords)
   const pages = await Promise.all(
     [1, 2].map(async (page) => {
-      const res = await fetch(`https://www.arbeitnow.com/api/job-board-api?page=${page}`, {
-        headers: { Accept: 'application/json' },
-      })
-      if (!res.ok) throw new Error(`answered ${res.status}`)
-      return (await res.json()).data ?? []
+      const json = await getJsonCached(`https://www.arbeitnow.com/api/job-board-api?page=${page}`)
+      return json.data ?? []
     }),
   )
   return pages
@@ -460,13 +479,13 @@ async function searchArbeitnow({ keywords, country }) {
 const remoteCache = new Map()
 const REMOTE_TTL = 30 * 60 * 1000
 
-async function getJsonCached(url) {
+async function getJsonCached(url, quietWhenBusy = true) {
   const saved = remoteCache.get(url)
   if (saved && Date.now() - saved.at < REMOTE_TTL) return saved.json
-  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Tideline (https://www.tideline.fr)' }, signal: AbortSignal.timeout(10000) })
+  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Tideline (https://www.tideline.fr)' }, signal: AbortSignal.timeout(TIMEOUT) })
   if (res.status === 429) {
     const err = new Error('busy, try again later')
-    err.quiet = true
+    err.quiet = quietWhenBusy
     throw err
   }
   if (!res.ok) throw new Error(`answered ${res.status}`)
@@ -607,10 +626,10 @@ function removeDuplicates(jobs) {
   const seenIds = new Set()
   const seenNames = new Set()
   return jobs.filter((j) => {
-    const name = `${j.title} ${j.company}`.toLowerCase().replace(/[^a-z0-9]/g, '')
-    if (seenIds.has(j.externalId) || seenNames.has(name)) return false
+    const name = nameKey(j)
+    if (seenIds.has(j.externalId) || (name && seenNames.has(name))) return false
     seenIds.add(j.externalId)
-    seenNames.add(name)
+    if (name) seenNames.add(name)
     return true
   })
 }
@@ -648,7 +667,8 @@ export async function searchAll(input) {
       sources.push(active[i].name)
     } else if (!r.reason?.quiet) {
       // Quiet failures (an API still waiting for approval) are not shown as errors
-      errors.push(`${active[i].name}: ${r.reason?.message ?? 'failed'}`)
+      const slow = r.reason?.name === 'TimeoutError'
+      errors.push(`${active[i].name}: ${slow ? 'too slow to answer' : r.reason?.message ?? 'failed'}`)
     }
   })
   return { jobs: removeDuplicates(jobs), sources, errors, queries, country }

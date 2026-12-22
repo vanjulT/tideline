@@ -8,14 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet" />
-    <script>
-      // Set the theme before the page draws, so it never flashes the wrong colours.
-      try {
-        var saved = localStorage.getItem('tideline-theme')
-        var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-        document.documentElement.dataset.theme = theme
-      } catch (e) {}
-    </script>
+    <script src="/theme.js"></script>
     <title>Tideline – Tech jobs in Nice &amp; Sophia Antipolis | Emploi IT</title>
     <meta name="description" content="Free job search for developers and IT: live jobs in Nice, Sophia Antipolis and Europe, ranked by your CV. Offres d'emploi en français et en anglais." />
     <link rel="canonical" href="https://www.tideline.fr/" />
@@ -58,8 +51,8 @@
       <!-- What search engines read. The app replaces it as soon as it loads. -->
       <main style="max-width: 640px; margin: 48px auto; padding: 0 20px; font-family: system-ui, sans-serif; line-height: 1.5">
         <h1>Tideline: tech jobs in Nice, Sophia Antipolis and Europe</h1>
-        <p>Tideline is a free job search site for developers and IT people. It gathers live job offers from several sources (Adzuna, Jooble, Arbeitnow, company career pages and France Travail) and ranks them by how well they fit your CV.</p>
-        <p>Search in English or French, pick up to four countries and a city in each (Nice, Sophia Antipolis, Cannes, Antibes, Paris, London, Berlin, Bengaluru and more), filter by salary, contract and experience, and get new matches by email each morning.</p>
+        <p>Tideline is a free job search site for developers and IT people. It gathers live job offers from several sources (Adzuna, Jooble, Arbeitnow, Jobicy, Himalayas and company career pages) and ranks them by how well they fit your CV.</p>
+        <p>Search in English or French, pick up to four countries and a city in each (Nice, Sophia Antipolis, Cannes, Antibes, London, Berlin, Bengaluru and more), filter by salary, contract and experience, and get new matches by email each morning.</p>
         <h2>Offres d'emploi développeur à Nice et Sophia Antipolis</h2>
         <p>Trouvez des offres d'emploi développeur, informatique et IT sur la Côte d'Azur et en Europe, classées selon votre CV. Découvrez aussi les entreprises susceptibles de recruter près de chez vous pour une candidature spontanée. Gratuit, en français et en anglais.</p>
       </main>

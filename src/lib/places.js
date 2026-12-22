@@ -63,13 +63,25 @@ function simple(text = '') {
   return String(text).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 }
 
+// The region also covers Marseille, Toulon and Avignon, 150 km away: its name alone doesn't mean "near Nice"
+const REGION = /provence[\s-]+alpes[\s-]+cote[\s-]+d['’]azur/g
+
+// Whole words only: "vence" is not in "Provence", "gent" is not in "Argentina"
+const wordCache = new Map()
+function wholeWord(name) {
+  if (!wordCache.has(name)) {
+    wordCache.set(name, new RegExp(`(?<![a-z])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`))
+  }
+  return wordCache.get(name)
+}
+
 // true when the location text is in the city (or its area). No city chosen: always true.
 export function isNearCity(location, city, country) {
   if (!city) return true
-  const text = simple(location)
+  const text = simple(location).replace(REGION, ' ')
   if (/remote|teletravail|work from home/.test(text)) return true
   const words = country === 'fr' ? COTE_D_AZUR : ALIASES[simple(city)] ?? [simple(city)]
-  return words.some((w) => text.includes(w))
+  return words.some((w) => wholeWord(w).test(text))
 }
 
 // ---------- Distances on the Côte d'Azur ----------

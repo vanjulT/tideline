@@ -10,6 +10,9 @@ export default function AccountView({ data, setData, cloud }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
 
   const alerts = data.alerts ?? { enabled: false, email: '' }
   const city = placesLabel(data.search, t)
@@ -24,6 +27,21 @@ export default function AccountView({ data, setData, cloud }) {
     } catch (err) {
       setError(t(err.message))
     } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removeAccount(e) {
+    e.preventDefault()
+    setBusy(true)
+    setDeleteError('')
+    try {
+      await cloud.deleteAccount(deletePassword)
+      setDeleting(false)
+    } catch (err) {
+      setDeleteError(t(err.message))
+    } finally {
+      setDeletePassword('')
       setBusy(false)
     }
   }
@@ -80,7 +98,7 @@ export default function AccountView({ data, setData, cloud }) {
               </label>
               {mode === 'signup' && <p className="muted small">{t('At least 8 characters. This browser’s jobs and CV will be saved to your new account.')}</p>}
               {mode === 'login' && <p className="muted small">{t('Your account’s saved data will replace what is in this browser.')}</p>}
-              {error && <p className="form-error small">{error}</p>}
+              {(error || cloud.error) && <p className="form-error small" role="alert">{error || t(cloud.error)}</p>}
               <button className="btn btn-coral" type="submit" disabled={busy}>
                 {busy ? t('Please wait…') : mode === 'signup' ? t('Create account') : t('Sign in')}
               </button>
@@ -99,6 +117,22 @@ export default function AccountView({ data, setData, cloud }) {
               <button className="btn btn-ghost" onClick={cloud.signOut}>{t('Sign out')}</button>
             </div>
             <p className="muted small">{t('Signing out keeps a copy of your data in this browser.')}</p>
+            {!deleting ? (
+              <button className="link-danger" onClick={() => setDeleting(true)}>{t('Delete my account')}</button>
+            ) : (
+              <form onSubmit={removeAccount} className="delete-account">
+                <p className="small">{t('This deletes your account and everything saved in it, for good. The copy in this browser stays.')}</p>
+                <label className="field">
+                  <span>{t('Your password, to confirm')}</span>
+                  <input className="input" type="password" autoComplete="current-password" required value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+                </label>
+                {deleteError && <p className="form-error small" role="alert">{deleteError}</p>}
+                <div className="row">
+                  <button className="btn danger" type="submit" disabled={busy}>{busy ? t('Please wait…') : t('Delete my account')}</button>
+                  <button className="btn btn-ghost" type="button" onClick={() => setDeleting(false)}>{t('Cancel')}</button>
+                </div>
+              </form>
+            )}
           </section>
         )}
 

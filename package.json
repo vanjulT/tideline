@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check:french": "node scripts/check-french.mjs",
+    "check": "npm test && npm run check:french && npm run build"
   },
   "dependencies": {
     "mongodb": "^7.10.1",

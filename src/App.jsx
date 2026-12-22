@@ -19,6 +19,8 @@ import { applyTheme, startTheme } from './lib/theme.js'
 import { REFRESH_MINUTES, fetchLiveJobs, mergeLiveJobs, normalizeSearch } from './lib/liveJobs.js'
 import { DEFAULT_FILTERS } from './lib/filters.js'
 import { cleanSalary } from './lib/format.js'
+import { DEFAULT_PRIORITIES } from './lib/scoring.js'
+import { tidyJobs } from './lib/tidy.js'
 import { LangContext, startLang, translate } from './lib/i18n.js'
 import { useCloudSync } from './lib/useCloudSync.js'
 
@@ -28,11 +30,14 @@ function prepare(saved) {
     lastSync: null,
     alerts: { enabled: false, email: '' },
     ...saved,
+    letters: saved?.letters ?? {},
+    priorities: { ...DEFAULT_PRIORITIES, ...saved?.priorities },
     search: normalizeSearch(saved?.search),
     profile: replaceOldSample(saved?.profile),
     filters: { ...DEFAULT_FILTERS, ...saved?.filters },
-    // Jobs saved before the salary check: hide salaries too high to be real
-    jobs: (saved?.jobs ?? []).map(cleanSalary),
+    // Jobs saved before the salary check: hide salaries too high to be real.
+    // Then clear out old live jobs you never touched (see tidy.js)
+    jobs: tidyJobs((saved?.jobs ?? []).map(cleanSalary), saved?.letters ?? {}),
   }
 }
 
@@ -65,10 +70,15 @@ export default function App() {
 
   // Save to this browser on every change (not on the first load, so the "last changed" time stays true).
   const lastSaved = useRef(data)
+  const warnedFull = useRef(false)
   useEffect(() => {
     if (data === lastSaved.current) return
     lastSaved.current = data
-    saveData(data)
+    if (saveData(data)) warnedFull.current = false
+    else if (!warnedFull.current) {
+      warnedFull.current = true // say it once, not at every change
+      showToast(t('This browser could not save your changes: its storage is full or blocked. Download a backup in My profile.'))
+    }
   }, [data])
 
   const cloud = useCloudSync(data, setData, prepare)
@@ -79,10 +89,10 @@ export default function App() {
     setSyncError(null)
     try {
       const { jobs: live, sources, errors, queries } = await fetchLiveJobs(searchOverride ?? dataRef.current.search)
-      const { added } = mergeLiveJobs(dataRef.current.jobs, live)
+      const { added } = mergeLiveJobs(dataRef.current.jobs, live, dataRef.current.letters)
       setData((d) => ({
         ...d,
-        jobs: mergeLiveJobs(d.jobs, live).jobs,
+        jobs: mergeLiveJobs(d.jobs, live, d.letters).jobs,
         lastSync: new Date().toISOString(),
         liveSources: sources,
         liveQueries: queries,
@@ -131,14 +141,15 @@ export default function App() {
 
   const dueCount = data.jobs.filter((j) => j.followUpAt && daysUntil(j.followUpAt) <= 0).length
 
-  function showToast(message, undoData) {
+  // undoChange: puts back just this one change, so anything that happened since (new jobs, a sync) stays
+  function showToast(message, undoChange) {
     clearTimeout(toastTimer.current)
-    setToast({ message, undoData })
+    setToast({ message, undoChange })
     toastTimer.current = setTimeout(() => setToast(null), 5000)
   }
 
   function undo() {
-    if (toast?.undoData) setData(toast.undoData)
+    if (toast?.undoChange) setData(toast.undoChange)
     setToast(null)
   }
 
@@ -147,7 +158,6 @@ export default function App() {
   }
 
   function moveJob(id, stage) {
-    const before = data
     const job = data.jobs.find((j) => j.id === id)
     if (!job || job.stage === stage) return
     const now = new Date().toISOString()
@@ -159,21 +169,23 @@ export default function App() {
     } else if (stage === 'interview') {
       patch.appliedAt = job.appliedAt ?? now
       patch.followUpAt = addDays(now, 2)
-    } else if (['offer', 'rejected', 'archived'].includes(stage)) {
+    } else {
+      // Offer, closed, passed, or moved back to Saved: no application to follow up any more
       patch.followUpAt = null
     }
 
     updateJob(id, patch)
     const label = STAGES.find((s) => s.id === stage)?.label ?? stage
-    showToast(`“${job.title}” → ${t(label)}`, before)
+    showToast(`“${job.title}” → ${t(label)}`, (d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === id ? job : j)) }))
   }
 
-  function addJob(job) {
+  // stage: jobs from a shared link go to "Saved", because the job list only shows your own search
+  function addJob(job, stage = 'inbox') {
     const newJob = {
       ...job,
       id: newId(),
-      stage: 'inbox',
-      postedAt: new Date().toISOString(),
+      stage,
+      postedAt: job.postedAt || new Date().toISOString(),
       appliedAt: null,
       followUpAt: null,
       notes: '',
@@ -185,9 +197,11 @@ export default function App() {
   }
 
   function deleteJob(id) {
-    const before = data
+    const at = data.jobs.findIndex((j) => j.id === id)
+    if (at < 0) return
+    const job = data.jobs[at]
     setData((d) => ({ ...d, jobs: d.jobs.filter((j) => j.id !== id) }))
-    showToast(t('Job deleted'), before)
+    showToast(t('Job deleted'), (d) => ({ ...d, jobs: d.jobs.toSpliced(at, 0, job) }))
   }
 
   // Uses the job type found in the CV as the live search, then shows the results.
@@ -242,14 +256,16 @@ export default function App() {
         {view === 'profile' && (
           <ProfileView
             {...shared}
+            signedIn={Boolean(cloud.session)}
+            loadBackup={(saved) => setData(prepare(saved))}
             resetSample={() => setData((d) => prepare({ ...makeSampleData(), search: d.search, lang: d.lang, alerts: d.alerts }))}
           />
         )}
         {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} />}
       </main>
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
-      <SharedJob jobs={data.jobs} onAdd={addJob} />
-      {toast && <Toast message={toast.message} canUndo={!!toast.undoData} onUndo={undo} />}
+      <SharedJob jobs={data.jobs} onAdd={(job) => addJob(job, 'saved')} />
+      {toast && <Toast message={toast.message} canUndo={!!toast.undoChange} onUndo={undo} />}
     </div>
     </LangContext.Provider>
   )

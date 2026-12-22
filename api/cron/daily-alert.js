@@ -6,7 +6,10 @@ import { searchAll } from '../_lib/sources.js'
 import { sendEmail, alertEmailHtml } from '../_lib/email.js'
 import { extractSkills } from '../../src/lib/skills.js'
 import { tideScore, DEFAULT_PRIORITIES } from '../../src/lib/scoring.js'
-import { cityOf, normalizeSearch, placesLabel } from '../../src/lib/liveJobs.js'
+import { cityOf, nameKey, normalizeSearch, placesLabel } from '../../src/lib/liveJobs.js'
+import { passesFilters } from '../../src/lib/filters.js'
+import { titleMatches } from '../../src/lib/relevance.js'
+import { unsubscribeSignature } from '../_lib/auth.js'
 
 // Country names in French, for "près de Nice et Allemagne (tout le pays)" in French emails
 const FR_WORDS = {
@@ -15,61 +18,89 @@ const FR_WORDS = {
 }
 const frenchPlaces = (text, vars) => (FR_WORDS[text] ?? text).replace(/\{(\w+)\}/g, (m, k) => vars?.[k] ?? m)
 
-const MAX_USERS = 25
+const MAX_USERS = 100
+const AT_ONCE = 3 // users handled at the same time
+const TIME_LIMIT = 45000 // stop starting new users after 45 s: Vercel ends the function at 60 s
 const MAX_JOBS = 10
 const MAX_SEEN = 600
+
+const isEmail = (text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text ?? '')
+
+// The best jobs this user has not seen: about what they search for, within their filters, best score first
+export function pickJobs(jobs, data, alertSeen = []) {
+  const known = data.jobs ?? []
+  const seen = new Set([...alertSeen, ...known.map((j) => j.externalId).filter(Boolean)])
+  const seenNames = new Set(known.map(nameKey).filter(Boolean))
+  const cvSkills = extractSkills(data.profile?.cvText ?? '')
+  const priorities = data.priorities ?? DEFAULT_PRIORITIES
+  const keywords = normalizeSearch(data.search).keywords
+  return jobs
+    .filter((j) => !seen.has(j.externalId) && !seenNames.has(nameKey(j)))
+    .filter((j) => titleMatches(j, keywords) && passesFilters(j, data.filters))
+    .map((job) => ({ job, score: tideScore(job, cvSkills, priorities).score }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_JOBS)
+}
+
+async function alertUser(doc, store) {
+  const data = doc.data
+  const to = isEmail(data.alerts?.email) ? data.alerts.email : doc.email
+
+  // Same countries, cities and feeds as the user's live search in the app
+  const search = normalizeSearch(data.search)
+  const fr = data.lang === 'fr'
+  const city = placesLabel(search, fr ? frenchPlaces : undefined)
+  const lists = await Promise.allSettled(
+    search.countries.map((country) => searchAll({ ...search, country, city: cityOf(search, country), skip: search.feedsOff })),
+  )
+  const jobs = lists.filter((l) => l.status === 'fulfilled').flatMap((l) => l.value.jobs)
+  const best = pickJobs(jobs, data, doc.alertSeen)
+  if (!best.length) return 0
+
+  const siteUrl = process.env.SITE_URL
+  const stopUrl = siteUrl ? `${siteUrl.replace(/\/$/, '')}/api/unsubscribe?u=${encodeURIComponent(doc._id)}&s=${unsubscribeSignature(doc._id)}` : ''
+  const n = best.length
+  await sendEmail({
+    to,
+    subject: fr
+      ? `Tideline : ${n} ${n > 1 ? 'nouvelles offres' : 'nouvelle offre'} pour vous`
+      : `Tideline: ${n} new ${n > 1 ? 'jobs' : 'job'} for you`,
+    html: alertEmailHtml({ jobs: best, keywords: search.keywords, city, lang: data.lang, siteUrl, stopUrl }),
+    // Shows Gmail's and Apple Mail's own "Unsubscribe" button
+    headers: stopUrl ? { 'List-Unsubscribe': `<${stopUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined,
+  })
+  const newSeen = [...(doc.alertSeen ?? []), ...best.map((b) => b.job.externalId)].slice(-MAX_SEEN)
+  await store.updateOne({ _id: doc._id }, { $set: { alertSeen: newSeen, lastAlertAt: new Date() } })
+  return n
+}
 
 export default handle(async (req, res) => {
   if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
     throw new HttpError(401, 'Not allowed.')
   }
 
+  const started = Date.now()
   const store = (await getDb()).collection('userData')
-  const users = await store.find({ 'data.alerts.enabled': true }).limit(MAX_USERS).toArray()
-  const report = []
+  // Whoever has waited longest goes first, so nobody is left out when there are many users
+  const users = await store.find({ 'data.alerts.enabled': true }).sort({ lastCheckedAt: 1 }).limit(MAX_USERS).toArray()
+  const waiting = [...users]
+  const report = { users: users.length, sent: 0, nothingNew: 0, failed: 0, skipped: 0 }
 
-  for (const doc of users) {
-    const data = doc.data
-    const to = data.alerts?.email || doc.email
-    try {
-      // Same countries, cities and feeds as the user's live search in the app
-      const search = normalizeSearch(data.search)
-      const fr = data.lang === 'fr'
-      const city = placesLabel(search, fr ? frenchPlaces : undefined)
-      const lists = await Promise.allSettled(
-        search.countries.map((country) =>
-          searchAll({ ...search, country, city: cityOf(search, country), skip: search.feedsOff }),
-        ),
-      )
-      const jobs = lists.filter((l) => l.status === 'fulfilled').flatMap((l) => l.value.jobs)
-
-      // Skip jobs already emailed or already in the user's Tideline.
-      const seen = new Set([...(doc.alertSeen ?? []), ...data.jobs.map((j) => j.externalId).filter(Boolean)])
-      const cvSkills = extractSkills(data.profile?.cvText ?? '')
-      const priorities = data.priorities ?? DEFAULT_PRIORITIES
-      const best = jobs
-        .filter((j) => !seen.has(j.externalId))
-        .map((job) => ({ job, score: tideScore(job, cvSkills, priorities).score }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, MAX_JOBS)
-
-      if (!best.length) {
-        report.push({ to, sent: 0 })
-        continue
+  async function worker() {
+    while (waiting.length && Date.now() - started < TIME_LIMIT) {
+      const doc = waiting.shift()
+      try {
+        await store.updateOne({ _id: doc._id }, { $set: { lastCheckedAt: new Date() } })
+        if (await alertUser(doc, store)) report.sent += 1
+        else report.nothingNew += 1
+      } catch (err) {
+        report.failed += 1
+        console.error(`daily alert failed for user ${doc._id}:`, err.message)
       }
-
-      await sendEmail({
-        to,
-        subject: fr ? `Tideline : ${best.length} nouvelles offres pour vous` : `Tideline: ${best.length} new jobs for you`,
-        html: alertEmailHtml({ jobs: best, keywords: search.keywords, city, lang: data.lang, siteUrl: process.env.SITE_URL }),
-      })
-      const newSeen = [...(doc.alertSeen ?? []), ...best.map((b) => b.job.externalId)].slice(-MAX_SEEN)
-      await store.updateOne({ _id: doc._id }, { $set: { alertSeen: newSeen, lastAlertAt: new Date() } })
-      report.push({ to, sent: best.length })
-    } catch (err) {
-      report.push({ to, error: err.message })
     }
   }
+  await Promise.all(Array.from({ length: AT_ONCE }, worker))
+  report.skipped = waiting.length
 
-  res.status(200).json({ users: users.length, report })
+  res.status(200).json(report)
 })

@@ -7,23 +7,27 @@ export const SKILLS = [
   ['React Native', ['react native', 'expo']],
   ['Next.js', ['next.js', 'nextjs']],
   ['Node.js', ['node', 'node.js', 'nodejs']],
-  ['Express', ['express', 'express.js']],
+  ['Express', ['express', 'express.js', 'expressjs']],
   ['MongoDB', ['mongodb', 'mongo', 'mongoose']],
   ['SQL', ['sql', 'postgresql', 'postgres', 'mysql', 'base de données', 'bases de données', 'base de donnees', 'bases de donnees']],
   ['HTML', ['html', 'html5']],
   ['CSS', ['css', 'css3', 'sass', 'scss']],
   ['Tailwind', ['tailwind', 'tailwindcss']],
   ['Git', ['git', 'github', 'gitlab']],
-  ['REST API', ['rest', 'rest api', 'restful', 'api']],
+  ['REST API', ['REST', 'rest api', 'api rest', 'restful', 'api', 'apis']],
   ['Python', ['python']],
   ['Java', ['java']],
   ['PHP', ['php']],
+  ['C# / .NET', ['c#', '.net', 'dotnet', 'asp.net']],
+  ['C / C++', ['c++']],
+  ['Angular', ['angular', 'angularjs']],
+  ['Vue.js', ['vue.js', 'vuejs', 'vue js']],
   ['Docker', ['docker']],
   ['Linux', ['linux', 'unix', 'bash']],
   ['Testing', ['jest', 'vitest', 'cypress', 'unit tests', 'testing', 'tests unitaires', 'tests automatisés']],
   ['Agile', ['agile', 'scrum', 'kanban']],
   ['Cloud', ['aws', 'azure', 'gcp', 'cloud']],
-  ['AI / LLM', ['llm', 'openai', 'ollama', 'machine learning', 'ai']],
+  ['AI / LLM', ['llm', 'llms', 'openai', 'ollama', 'machine learning', 'AI', 'IA', 'GenAI', 'intelligence artificielle', 'artificial intelligence']],
   ['Figma', ['figma']],
   ['Customer support', ['customer support', 'helpdesk', 'help desk', 'service client', 'support client', 'relation client', 'relations clients', 'accueil client', 'customer service']],
   ['Communication', ['communication', 'people skills', 'client-facing', 'customer-facing', 'relationnel', 'sens du contact', 'travail en équipe', 'teamwork']],
@@ -32,9 +36,11 @@ export const SKILLS = [
 ]
 
 // Turn "next.js" into a safe regular expression that only matches the whole word.
+// Words written with a capital above must have it in the text too: "REST" is a skill but "the rest
+// of the team" is not, and "AI" is one but the French "j'ai" is not.
 function aliasToRegex(alias) {
   const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i')
+  return new RegExp(`(?<![a-zA-Z0-9À-ÿ])${escaped}(?![a-zA-Z0-9À-ÿ])`, /[A-Z]/.test(alias) ? '' : 'i')
 }
 
 const SKILL_REGEXES = SKILLS.map(([name, aliases]) => [name, aliases.map(aliasToRegex)])
@@ -48,9 +54,16 @@ export function extractSkills(text = '') {
   return found
 }
 
+// Reading a job's skills is slow with hundreds of jobs, and an ad's text never changes: remember them
+const jobSkillsCache = new WeakMap()
+function skillsOf(job) {
+  if (!jobSkillsCache.has(job)) jobSkillsCache.set(job, extractSkills(`${job.title} ${job.description}`))
+  return jobSkillsCache.get(job)
+}
+
 // Compares the skills in your CV with the skills a job asks for.
 export function matchJob(cvSkills, job) {
-  const jobSkills = extractSkills(`${job.title} ${job.description}`)
+  const jobSkills = skillsOf(job)
   const cvSet = new Set(cvSkills)
   const matched = jobSkills.filter((s) => cvSet.has(s))
   const missing = jobSkills.filter((s) => !cvSet.has(s))

@@ -17,8 +17,9 @@ export async function getDb() {
     throw new HttpError(503, 'Accounts are not set up yet: add MONGODB_URI in Vercel → Settings → Environment Variables.')
   }
   if (!clientPromise) {
+    // If the database is down, give up after 5 seconds instead of making visitors wait 30
     const { MongoClient } = await import('mongodb')
-    clientPromise = new MongoClient(process.env.MONGODB_URI).connect().catch((err) => {
+    clientPromise = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 }).connect().catch((err) => {
       clientPromise = null
       throw err
     })

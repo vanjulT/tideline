@@ -2,12 +2,13 @@
 // Needs RESEND_API_KEY. ALERT_FROM is optional: without your own domain, Resend only
 // lets you send from onboarding@resend.dev to the email address of your Resend account.
 
-export async function sendEmail({ to, subject, html }) {
+export async function sendEmail({ to, subject, html, headers }) {
   if (!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is missing')
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.ALERT_FROM || 'Tideline <onboarding@resend.dev>', to, subject, html }),
+    body: JSON.stringify({ from: process.env.ALERT_FROM || 'Tideline <onboarding@resend.dev>', to, subject, html, headers }),
+    signal: AbortSignal.timeout(10000),
   })
   if (!res.ok) throw new Error(`Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
   return res.json()
@@ -16,7 +17,7 @@ export async function sendEmail({ to, subject, html }) {
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 // A simple email that looks fine in Gmail, Outlook and Apple Mail (tables, inline styles).
-export function alertEmailHtml({ jobs, keywords, city, lang, siteUrl }) {
+export function alertEmailHtml({ jobs, keywords, city, lang, siteUrl, stopUrl }) {
   const fr = lang === 'fr'
   const rows = jobs
     .map(
@@ -44,7 +45,7 @@ export function alertEmailHtml({ jobs, keywords, city, lang, siteUrl }) {
         }</p>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>
         ${siteUrl ? `<p style="margin-top:20px"><a href="${esc(siteUrl)}" style="background:#ffb020;color:#2b1a00;padding:10px 18px;border-radius:20px;font-weight:700;text-decoration:none;font-family:Arial,sans-serif">${fr ? 'Ouvrir Tideline' : 'Open Tideline'}</a></p>` : ''}
-        <p style="font-size:12px;color:#7d93ad;margin-top:24px">${fr ? 'Pour arrêter ces emails, désactivez l’alerte dans Tideline → Compte.' : 'To stop these emails, turn off the alert in Tideline → Account.'}</p>
+        <p style="font-size:12px;color:#7d93ad;margin-top:24px">${fr ? 'Pour arrêter ces emails, désactivez l’alerte dans Tideline → Compte.' : 'To stop these emails, turn off the alert in Tideline → Account.'}${stopUrl ? ` <a href="${esc(stopUrl)}" style="color:#4b6584">${fr ? 'Se désabonner' : 'Unsubscribe'}</a>` : ''}</p>
       </td></tr>
     </table>
   </div>`

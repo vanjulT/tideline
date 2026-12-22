@@ -8,7 +8,10 @@ import { bothLanguages, plain } from './translate.js'
 const TECH_QUERY = /(^|[^a-z])(developpeu|developer|dev|engineer|ingenieur|programm)/
 const DEV_TITLE = /developpeu|developer|programm|software|logiciel|full ?stack|front|back ?end|devops|web|mobile|data|cloud|integrat|test|qa(?![a-z])|java|python|php|react|node|angular|c\+\+|c#|\.net|golang|rust|embarque|embedded|firmware|fpga|linux|reseau|network|securit|cyber|systeme|system|informatique|(^|[^a-z])it([^a-z]|$)/
 // …and titles where "développeur" means growing sales, a network or land
-const SALES_TITLE = /(^|[^a-z])(commercial|business|d'affaires|affaires|franchise|partenariats?|foncier|immobilier|reseau|ventes?|sales)([^a-z]|$)/
+const SALES_TITLE = /(^|[^a-z])(commercial|business|d'affaires|affaires|franchise|partenariats?|foncier|immobilier|ventes?|sales)([^a-z]|$)/
+
+// "Développeur réseau" recruits franchises; "Ingénieur réseau" and "Technicien réseaux" are IT jobs
+const NETWORK_SALES = /developpeu\S*( \S+)? reseaux?([^a-z]|$)/
 
 const hasAllWords = (title, q) =>
   q
@@ -23,7 +26,7 @@ export function titleScore(job, keywords = '') {
   const title = plain(job.title ?? '')
   const exact = queries.some((q) => hasAllWords(title, q))
   if (TECH_QUERY.test(queries.join(' '))) {
-    if (SALES_TITLE.test(title)) return 0
+    if (SALES_TITLE.test(title) || NETWORK_SALES.test(title)) return 0
     if (exact) return 2
     return DEV_TITLE.test(title) ? 1 : 0
   }

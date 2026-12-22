@@ -18,7 +18,7 @@ export default function SharedJob({ jobs, onAdd }) {
         if (!r.ok) throw new Error(json.error || t('This shared job could not be opened.'))
         setState({ loading: false, job: json.job, error: '' })
       })
-      .catch((err) => setState({ loading: false, job: null, error: err.message }))
+      .catch((err) => setState({ loading: false, job: null, error: t(err.message) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 

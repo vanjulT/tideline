@@ -1,5 +1,7 @@
 import { newId } from './storage.js'
 import { isNearCity } from './places.js'
+import { plain } from './translate.js'
+import { MAX_DESCRIPTION, tidyJobs, today } from './tidy.js'
 
 // City codes (INSEE) used by the France Travail API.
 export const CITIES = [
@@ -166,22 +168,39 @@ export async function fetchLiveJobs(search) {
   return { jobs, sources: [...sources], errors, queries }
 }
 
+// The same ad on two job sites has two ids but the same title and company. '' when the company
+// is unknown: two "Développeur web" ads without a company are probably two different jobs.
+export function nameKey(job) {
+  const company = String(job.company ?? '')
+  if (!company || company === 'Company not given') return ''
+  return plain(`${job.title} ${company}`).replace(/[^a-z0-9]/g, '')
+}
+
 // Adds only jobs we have never seen before, in any column.
 // A job found again for another city remembers that city too.
-export function mergeLiveJobs(existingJobs, liveJobs) {
+export function mergeLiveJobs(existingJobs, liveJobs, letters = {}) {
+  const seenAt = today()
+  const areasOf = (j) => j.areas ?? (j.area !== undefined ? [j.area] : [])
   const known = new Set(existingJobs.map((j) => j.externalId).filter(Boolean))
+  // Same title and company, found for the same city: the same ad from another job site
+  const knownNames = new Set(
+    existingJobs.filter((j) => feedOf(j) && nameKey(j)).flatMap((j) => areasOf(j).map((area) => `${nameKey(j)}|${countryOf(j)}|${area}`)),
+  )
   const foundFor = new Map(liveJobs.map((j) => [j.externalId, j.area]))
   const updated = existingJobs.map((j) => {
+    if (!j.externalId || !foundFor.has(j.externalId)) return j
     const area = foundFor.get(j.externalId)
-    if (area === undefined) return j
-    const areas = j.areas ?? (j.area !== undefined ? [j.area] : [])
-    return areas.includes(area) ? j : { ...j, areas: [...areas, area] }
+    const areas = areasOf(j)
+    const next = area === undefined || areas.includes(area) ? areas : [...areas, area]
+    return next === j.areas && j.seenAt === seenAt ? j : { ...j, areas: next, seenAt }
   })
   const fresh = liveJobs
-    .filter((j) => !known.has(j.externalId))
+    .filter((j) => !known.has(j.externalId) && !(nameKey(j) && knownNames.has(`${nameKey(j)}|${countryOf(j)}|${j.area}`)))
     .map(({ area, ...j }) => ({
       ...j,
+      description: String(j.description ?? '').slice(0, MAX_DESCRIPTION),
       areas: area === undefined ? [] : [area],
+      seenAt,
       id: newId(),
       stage: 'inbox',
       appliedAt: null,
@@ -189,5 +208,7 @@ export function mergeLiveJobs(existingJobs, liveJobs) {
       notes: '',
       history: [],
     }))
-  return { jobs: [...fresh, ...updated], added: fresh.length }
+  const freshIds = new Set(fresh.map((j) => j.id))
+  const jobs = tidyJobs([...fresh, ...updated], letters)
+  return { jobs, added: jobs.filter((j) => freshIds.has(j.id)).length }
 }

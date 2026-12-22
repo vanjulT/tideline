@@ -63,3 +63,15 @@ export function requireUser(req) {
   if (!user) throw new HttpError(401, 'You are signed out. Sign in again.')
   return user
 }
+
+// The "Unsubscribe" link in the daily email works without signing in, so it carries its own
+// signature: nobody can stop someone else's emails by guessing the address.
+export function unsubscribeSignature(uid) {
+  return sign(`unsubscribe:${uid}`)
+}
+
+export function checkUnsubscribe(uid = '', signature = '') {
+  const expected = Buffer.from(unsubscribeSignature(uid))
+  const given = Buffer.from(String(signature))
+  return expected.length === given.length && timingSafeEqual(expected, given)
+}
