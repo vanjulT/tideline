@@ -63,11 +63,12 @@ export function useCloudSync(data, setData, prepare) {
     done()
   }
 
+  // Answers true once everything is saved in the account.
   // One upload at a time. Changes made during an upload go out right after it.
   async function push() {
     if (pushing.current) {
       pushAgain.current = true
-      return
+      return false
     }
     pushing.current = true
     const user = sessionRef.current
@@ -79,11 +80,11 @@ export function useCloudSync(data, setData, prepare) {
         const sentAt = localSavedAt()
         try {
           const saved = await api('/api/data', { method: 'PUT', token: user.token, body: { data: sent, baseUpdatedAt: base.current.updatedAt } })
-          if (sessionRef.current !== user) return // signed out while it was uploading
+          if (sessionRef.current !== user) return false // signed out while it was uploading
           setBase(saved.updatedAt, sent, sentAt)
           if (!pushAgain.current) break
         } catch (err) {
-          if (sessionRef.current !== user) return
+          if (sessionRef.current !== user) return false
           if (err.status !== 409 || !err.body?.data || tries >= 5) throw err
           // Another device was first: put both together, then upload the result
           const remote = prepare(err.body.data)
@@ -95,8 +96,10 @@ export function useCloudSync(data, setData, prepare) {
         }
       }
       done()
+      return true
     } catch (err) {
       fail(err)
+      return false
     } finally {
       pushing.current = false
     }
@@ -199,6 +202,27 @@ export function useCloudSync(data, setData, prepare) {
     }
   }, [])
 
+  // Before your data leaves this browser: is all of it in your account?
+  async function saveNow() {
+    clearTimeout(timer.current)
+    if (!ready.current) return false // this browser has not reached the account yet
+    while (pushing.current) await new Promise((next) => setTimeout(next, 100))
+    return push()
+  }
+
+  // Addresses that may get the daily email (see api/auth.js)
+  async function confirmedEmails() {
+    return (await api('/api/auth', { method: 'POST', token: sessionRef.current?.token, body: { action: 'confirmed' } })).emails
+  }
+
+  function askConfirm(email, lang) {
+    return api('/api/auth', { method: 'POST', token: sessionRef.current?.token, body: { action: 'ask-confirm', email, lang } })
+  }
+
+  function confirmEmail(token) {
+    return api('/api/auth', { method: 'POST', body: { action: 'confirm', token } })
+  }
+
   async function signIn(action, email, password) {
     const result = await api('/api/auth', { method: 'POST', body: { action, email, password } })
     const next = { token: result.token, email: result.email }
@@ -235,5 +259,5 @@ export function useCloudSync(data, setData, prepare) {
     signOut()
   }
 
-  return { session, status, error, lastSync, signIn, signOut, forgotPassword, resetPassword, deleteAccount, syncNow }
+  return { session, status, error, lastSync, signIn, signOut, saveNow, confirmedEmails, askConfirm, confirmEmail, forgotPassword, resetPassword, deleteAccount, syncNow }
 }

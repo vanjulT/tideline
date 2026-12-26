@@ -2,7 +2,7 @@
 // Finds a company's website from its name, with Clearbit's free company search (no key).
 // Job sites rarely give the website, so this is a best guess: we only keep an answer whose
 // name really matches, so we don't send people to the wrong company.
-import { handle } from './_lib/db.js'
+import { callerIp, handle, rateLimit } from './_lib/db.js'
 
 const DROP = /\b(group|groupe|inc|ltd|limited|llc|gmbh|ag|sa|sas|sarl|spa|bv|nv|plc|corp|corporation|company|co|the|india|pvt|private|technologies|technology|solutions|services|france)\b/g
 
@@ -27,6 +27,8 @@ function sameCompany(a, b) {
 export default handle(async (req, res) => {
   const name = String(req.query.name ?? '').trim().slice(0, 100)
   if (!name) return res.status(400).json({ error: 'Give a company name.' })
+  // One lookup per company you open, and answers from Vercel's cache don't count
+  await rateLimit(`company-ip:${callerIp(req)}`, 300, 3600)
   res.setHeader('Cache-Control', 's-maxage=604800, stale-while-revalidate=86400') // a week
 
   // A name that already looks like a website ("collective.work")

@@ -12,6 +12,7 @@
     "check": "npm test && npm run check:french && npm run build"
   },
   "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.0",
     "mongodb": "^7.10.1",
     "pdfjs-dist": "^6.2.108",
     "react": "^19.2.0",

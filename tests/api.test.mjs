@@ -82,6 +82,40 @@ test('sharing a job again cannot change its text', options, async () => {
   assert.equal((await call(share, { method: 'POST', body: { job: null } })).status, 400)
 })
 
+const post = (body, token) => call(auth, { method: 'POST', body, token })
+
+// Runs something while the internet is replaced; answers with the emails that would have been sent
+async function catchEmails(fn) {
+  const realFetch = globalThis.fetch
+  const emails = []
+  globalThis.fetch = async (url, init) => (emails.push(JSON.parse(init.body)), Response.json({}))
+  try {
+    await fn()
+  } finally {
+    globalThis.fetch = realFetch
+  }
+  return emails
+}
+
+test('daily email: nothing is sent to an address nobody confirmed', options, async () => {
+  const { token } = (await post({ action: 'login', ...login })).body
+  const emails = await catchEmails(async () => {
+    assert.deepEqual((await call(cron, { token: 'cron-test' })).body, { users: 1, sent: 0, nothingNew: 0, notConfirmed: 1, failed: 0, skipped: 0 })
+    assert.equal((await post({ action: 'ask-confirm', email: login.email })).status, 401)
+    assert.deepEqual((await post({ action: 'ask-confirm', email: login.email }, token)).body, { sent: true })
+    for (let i = 0; i < 3; i++) await post({ action: 'ask-confirm', email: 'victim@test.dev' }, token)
+    assert.equal((await post({ action: 'ask-confirm', email: 'victim@test.dev' }, token)).status, 429)
+  })
+  assert.deepEqual(emails.map((e) => e.to), [login.email, ...Array(3).fill('victim@test.dev')])
+  assert.deepEqual((await post({ action: 'confirmed' }, token)).body, { emails: [] })
+  const secret = emails[0].html.match(/https:\/\/site\.test\/#confirm=([\w-]+)/)[1]
+  assert.equal((await post({ action: 'confirm', token: { $ne: 1 } })).status, 400)
+  assert.deepEqual((await post({ action: 'confirm', token: secret })).body, { email: login.email })
+  assert.equal((await post({ action: 'confirm', token: secret })).status, 400) // one use
+  assert.deepEqual((await post({ action: 'confirmed' }, token)).body, { emails: [login.email] })
+  assert.deepEqual((await post({ action: 'ask-confirm', email: login.email }, token)).body, { confirmed: true })
+})
+
 test('daily email: sent once, with a working unsubscribe link', options, async () => {
   const realFetch = globalThis.fetch
   const emails = []
@@ -93,7 +127,7 @@ test('daily email: sent once, with a working unsubscribe link', options, async (
   try {
     const run = () => call(cron, { token: 'cron-test' })
     assert.equal((await call(cron, { token: 'wrong' })).status, 401)
-    assert.deepEqual((await run()).body, { users: 1, sent: 1, nothingNew: 0, failed: 0, skipped: 0 })
+    assert.deepEqual((await run()).body, { users: 1, sent: 1, nothingNew: 0, notConfirmed: 0, failed: 0, skipped: 0 })
     assert.equal((await run()).body.nothingNew, 1)
     assert.equal(emails.length, 1)
     assert.equal(emails[0].to, login.email) // the broken alert address falls back to the account's
@@ -114,7 +148,6 @@ test('daily email: sent once, with a working unsubscribe link', options, async (
 })
 
 test('forgot password: one link, one use, and old logins stop working', options, async () => {
-  const post = (body) => call(auth, { method: 'POST', body })
   const oldToken = (await post({ action: 'login', ...login })).body.token
   const realFetch = globalThis.fetch
   const emails = []
@@ -147,6 +180,10 @@ test('forgot password: one link, one use, and old logins stop working', options,
   const uid = (await db.collection('users').findOne({ email: login.email }))._id
   await db.collection('password_resets').insertOne({ _id: resetTokenHash('old'), uid, expiresAt: new Date(Date.now() - 1000) })
   assert.equal((await post({ action: 'reset', token: 'old', password: next })).status, 400)
+
+  // Changing the password by email also proves the address is yours
+  await db.collection('users').updateOne({ _id: uid }, { $unset: { confirmedEmails: 1 } })
+  assert.deepEqual((await post({ action: 'confirmed' }, fresh.body.token)).body, { emails: [login.email] })
 })
 
 test('deleting an account removes everything, and an old login cannot bring it back', options, async () => {
@@ -155,6 +192,7 @@ test('deleting an account removes everything, and an old login cannot bring it b
   assert.equal((await call(auth, { method: 'POST', body: { action: 'delete', ...login } })).status, 200)
   assert.equal(await db.collection('users').countDocuments(), 0)
   assert.equal(await db.collection('userData').countDocuments(), 0)
+  assert.equal(await db.collection('email_confirms').countDocuments(), 0)
   assert.equal((await put(token, mine, 0)).status, 401)
   assert.equal((await call(dataApi, { token })).status, 401)
   assert.equal(await db.collection('userData').countDocuments(), 0)

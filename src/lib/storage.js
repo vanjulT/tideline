@@ -57,6 +57,17 @@ export function clearSyncPoint() {
   }
 }
 
+// Shared computers: takes your jobs, CV and letters out of this browser
+export function clearData() {
+  for (const key of [KEY, `${KEY}-saved-at`, SYNC_KEY]) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // Storage blocked: nothing was saved
+    }
+  }
+}
+
 export function downloadJson(data, filename) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)

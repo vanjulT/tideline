@@ -15,6 +15,7 @@ import { DEFAULT_FILTERS, countActive, passesFilters } from '../lib/filters.js'
 import { isExampleJob } from '../data/sampleData.js'
 import { isNearCity, kmFromCity } from '../lib/places.js'
 import { titleScore } from '../lib/relevance.js'
+import { webLink } from '../lib/links.js'
 
 // Phones and small tablets: the job opens full screen instead of below the list
 const PHONE_QUERY = '(max-width: 980px)'
@@ -569,8 +570,8 @@ export default function DiscoverView({
             <div className="job-sheet" role="dialog" aria-modal="true" aria-label={selected.job.title} ref={sheetRef}>
               <div className="job-sheet-bar">
                 <button className="btn" onClick={closeJob}>← {t('Back to jobs')}</button>
-                {selected.job.url && (
-                  <a className="btn btn-teal" href={selected.job.url} target="_blank" rel="noreferrer">
+                {webLink(selected.job.url) && (
+                  <a className="btn btn-teal" href={webLink(selected.job.url)} target="_blank" rel="noreferrer">
                     {t('Open the original ad')} ↗
                   </a>
                 )}

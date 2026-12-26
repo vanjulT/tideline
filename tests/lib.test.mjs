@@ -10,6 +10,9 @@ import { mergeLiveJobs } from '../src/lib/liveJobs.js'
 import { tidyJobs } from '../src/lib/tidy.js'
 import { mergeData } from '../src/lib/mergeData.js'
 import { keywordFilter, normalizeAdzuna, normalizeJooble, stripHtml } from '../api/_lib/sources.js'
+import { siteOf, webLink } from '../src/lib/links.js'
+import { readCvFile, unzipEntry } from '../src/lib/cvReader.js'
+import { deflateRawSync } from 'node:zlib'
 import { pickJobs } from '../api/cron/daily-alert.js'
 
 const DAY = 86400000
@@ -110,4 +113,37 @@ test('daily email: respects your search and filters, skips jobs you already have
   const user = data([saved(1)], { search: { keywords: 'développeur' }, filters: { minSalaryK: 40 } })
   const found = [live(1), live(1, { externalId: 'jb-1' }), live(2), live(3, { salaryMax: 30000 }), live(4, { title: 'Vendeur' }), live(5)]
   assert.deepEqual(pickJobs(found, user, ['az-5']).map((b) => b.job.externalId), ['az-2'])
+})
+
+test('links from ads: only web addresses open, and the real site is shown', () => {
+  assert.equal(webLink('javascript:alert(1)'), '')
+  assert.equal(webLink('data:text/html,x'), '')
+  assert.equal(webLink(undefined), '')
+  assert.equal(webLink('https://x.test/a?b=1'), 'https://x.test/a?b=1')
+  assert.equal(siteOf('https://amadeus.com@evil.test/login'), 'evil.test')
+})
+
+// A zip with one packed file, like a Word document
+function zip(name, text) {
+  const packed = deflateRawSync(text)
+  const n = Buffer.from(name)
+  const local = Buffer.alloc(30)
+  local.writeUInt32LE(0x04034b50, 0)
+  local.writeUInt16LE(n.length, 26)
+  const entry = Buffer.alloc(46)
+  entry.writeUInt32LE(0x02014b50, 0)
+  entry.writeUInt16LE(8, 10)
+  entry.writeUInt32LE(packed.length, 20)
+  entry.writeUInt16LE(n.length, 28)
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(1, 10)
+  end.writeUInt32LE(30 + n.length + packed.length, 16)
+  return new Uint8Array(Buffer.concat([local, n, packed, entry, n, end]))
+}
+
+test('CV files: normal Word files open, huge ones are refused', async () => {
+  assert.equal(await unzipEntry(zip('word/document.xml', 'Développeur'), 'word/document.xml'), 'Développeur')
+  await assert.rejects(unzipEntry(zip('word/document.xml', 'x'.repeat(3_000_000)), 'word/document.xml', 1_000_000), /too big/)
+  await assert.rejects(readCvFile({ name: 'cv.pdf', type: 'application/pdf', size: 11 * 1024 * 1024 }), /too big/)
 })

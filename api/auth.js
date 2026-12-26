@@ -2,10 +2,13 @@
 // POST /api/auth  { action: "delete", email, password }            ->  { deleted: true }   (account and all its data)
 // POST /api/auth  { action: "forgot", email, lang }                ->  { sent: true }      (emails a link, if the account exists)
 // POST /api/auth  { action: "reset", token, password }             ->  { email }           (token: from that link)
+// POST /api/auth  { action: "confirmed" }  + login token           ->  { emails }          (addresses you have confirmed)
+// POST /api/auth  { action: "ask-confirm", email, lang } + token   ->  { sent } or { confirmed }   (emails a link to that address)
+// POST /api/auth  { action: "confirm", token }                     ->  { email }           (token: from that link)
 import { randomUUID } from 'node:crypto'
 import { getDb, handle, HttpError, rateLimit, callerIp } from './_lib/db.js'
-import { createToken, hashPassword, newResetToken, resetTokenHash, verifyPassword } from './_lib/auth.js'
-import { resetEmail, sendEmail } from './_lib/email.js'
+import { confirmedEmails, createToken, hashPassword, newResetToken, requireAccount, requireUser, resetTokenHash, verifyPassword } from './_lib/auth.js'
+import { confirmEmail, resetEmail, sendEmail } from './_lib/email.js'
 
 const HOUR = 3600000
 
@@ -65,15 +68,66 @@ async function reset(req, res) {
   return res.status(200).json({ email: user.email })
 }
 
+let confirmIndexReady = false
+async function confirmLinks() {
+  const col = (await getDb()).collection('email_confirms')
+  if (!confirmIndexReady) {
+    await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+    confirmIndexReady = true
+  }
+  return col
+}
+
+async function myAccount(req) {
+  requireUser(req)
+  const db = await getDb()
+  const { uid } = await requireAccount(req, db)
+  return db.collection('users').findOne({ _id: uid })
+}
+
+// The daily email only goes to an address whose owner said yes, so nobody can sign up someone else
+async function askConfirm(req, res, email) {
+  const user = await myAccount(req)
+  if (confirmedEmails(user).includes(email)) return res.status(200).json({ confirmed: true })
+  if (!process.env.SITE_URL || !process.env.RESEND_API_KEY) throw new HttpError(503, 'Confirmation emails are not set up yet.')
+  // Few tries, so this email can't be used to bother someone either
+  await rateLimit(`confirm-ip:${callerIp(req)}`, 10, 3600)
+  await rateLimit(`confirm-user:${user._id}`, 5, 86400)
+  await rateLimit(`confirm-mail:${email}`, 3, 86400)
+
+  const token = newResetToken()
+  await (await confirmLinks()).insertOne({ _id: resetTokenHash(token), uid: user._id, email, expiresAt: new Date(Date.now() + 24 * HOUR) })
+  const link = `${process.env.SITE_URL.replace(/\/$/, '')}/#confirm=${token}`
+  try {
+    await sendEmail({ to: email, ...confirmEmail({ link, lang: req.body.lang }) })
+  } catch (err) {
+    console.error('confirmation email failed:', err.message)
+    throw new HttpError(502, 'The email could not be sent. Try again later.')
+  }
+  return res.status(200).json({ sent: true })
+}
+
+// No login needed: the link may be opened on another device
+async function confirm(req, res) {
+  await rateLimit(`confirm-try:${callerIp(req)}`, 20, 900)
+  const link = await (await confirmLinks()).findOneAndDelete({ _id: resetTokenHash(req.body.token), expiresAt: { $gt: new Date() } })
+  const saved = link && (await (await getDb()).collection('users').updateOne({ _id: link.uid }, { $addToSet: { confirmedEmails: link.email } }))
+  if (!saved?.matchedCount) throw new HttpError(400, 'This link has expired or was already used. Ask for a new one.')
+  return res.status(200).json({ email: link.email })
+}
+
 export default handle(async (req, res) => {
   if (req.method !== 'POST') throw new HttpError(405, 'Use POST.')
   const { action, password } = req.body ?? {}
   if (action === 'reset') return reset(req, res)
+  if (action === 'confirm') return confirm(req, res)
+  if (action === 'confirmed') return res.status(200).json({ emails: confirmedEmails(await myAccount(req)) })
   const email = String(req.body?.email ?? '').trim().toLowerCase()
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.')
   if (email.length > 200) throw new HttpError(400, 'That is too long.')
   if (action === 'forgot') return forgot(req, res, email)
+  if (action === 'ask-confirm') return askConfirm(req, res, email)
   checkPassword(password)
 
   const ip = callerIp(req)
@@ -109,6 +163,8 @@ export default handle(async (req, res) => {
     if (action === 'delete') {
       // The saved data first: if something fails half-way, you can still sign in and try again
       await (await getDb()).collection('userData').deleteOne({ _id: user._id })
+      await (await confirmLinks()).deleteMany({ uid: user._id })
+      await (await resetLinks()).deleteMany({ uid: user._id })
       await users.deleteOne({ _id: user._id })
       return res.status(200).json({ deleted: true })
     }

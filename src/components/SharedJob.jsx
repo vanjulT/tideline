@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatSalary, REMOTE_LABEL } from '../lib/format.js'
 import { useT } from '../lib/i18n.js'
+import { siteOf, webLink } from '../lib/links.js'
 
 // Opens when someone visits a shared link (tideline.fr/?job=k3x9a2): shows that job on Tideline,
 // with the original ad and a button to add it to your own list.
@@ -58,16 +59,19 @@ export default function SharedJob({ jobs, onAdd }) {
               {job.contract && job.contract !== '—' && <span>{job.contract}</span>}
             </div>
             {(job.salaryMin || job.salaryMax) && <p className="salary">{formatSalary(job.salaryMin, job.salaryMax, t, job.currency)}</p>}
-            {job.source && <p className="muted tiny">{t('Live offer via {source}', { source: job.source })}</p>}
             {job.description && <p className="description small">{job.description}</p>}
+            <p className="shared-warning small">
+              {t('Someone shared this ad by link. Tideline has not checked it. The original ad opens on:')} <b>{siteOf(job.url) || '—'}</b>.{' '}
+              {t('Never pay or give a password to apply.')}
+            </p>
           </>
         )}
         <div className="modal-actions">
           <button className="btn btn-ghost" onClick={close} ref={closeRef}>
             {t('Close')}
           </button>
-          {job?.url && (
-            <a className="btn" href={job.url} target="_blank" rel="noreferrer">
+          {webLink(job?.url) && (
+            <a className="btn" href={webLink(job.url)} target="_blank" rel="noreferrer">
               {t('Open the original ad')} ↗
             </a>
           )}

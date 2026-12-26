@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useT, useLang } from '../lib/i18n.js'
 import { placesLabel } from '../lib/liveJobs.js'
 
-export default function AccountView({ data, setData, cloud, resetToken, onResetDone }) {
+export default function AccountView({ data, setData, cloud, signOutAndClear, emailLink, onLinkDone }) {
+  const resetToken = emailLink?.kind === 'reset' ? emailLink.token : null
+  const confirmToken = emailLink?.kind === 'confirm' ? emailLink.token : null
   const t = useT()
   const lang = useLang()
   const [mode, setMode] = useState('login') // login | signup | forgot
@@ -18,6 +20,74 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
   const alerts = data.alerts ?? { enabled: false, email: '' }
   const city = placesLabel(data.search, t)
 
+  // Signing out: take the data off this browser too?
+  const [leaving, setLeaving] = useState(false)
+  const [clearToo, setClearToo] = useState(true)
+  const [leaveError, setLeaveError] = useState('')
+
+  async function leave(e) {
+    e.preventDefault()
+    setLeaveError('')
+    if (!clearToo) {
+      setLeaving(false)
+      return cloud.signOut()
+    }
+    setBusy(true)
+    const saved = await cloud.saveNow()
+    setBusy(false)
+    if (!saved) {
+      return setLeaveError(t('Your latest changes are not in your account yet, so nothing was removed. Check your connection and try again, or turn the switch off.'))
+    }
+    setLeaving(false)
+    signOutAndClear()
+  }
+
+  // The daily email needs an address its owner has confirmed
+  const [confirmed, setConfirmed] = useState(null) // null: not known yet
+  const [confirmNote, setConfirmNote] = useState(null) // { ok, text }
+  const token = cloud.session?.token
+  const alertTo = (alerts.email || cloud.session?.email || '').toLowerCase()
+  const checkConfirmed = () => cloud.confirmedEmails().then(setConfirmed, () => {})
+  useEffect(() => {
+    setConfirmed(null)
+    if (!token) return
+    checkConfirmed()
+    // You may have clicked the link in another tab
+    window.addEventListener('focus', checkConfirmed)
+    return () => window.removeEventListener('focus', checkConfirmed)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token])
+  const mustConfirm = alerts.enabled && confirmed && !confirmed.includes(alertTo)
+
+  async function askConfirm() {
+    setBusy(true)
+    setConfirmNote(null)
+    try {
+      const answer = await cloud.askConfirm(alertTo, lang)
+      if (answer.confirmed) await checkConfirmed()
+      else setConfirmNote({ ok: true, text: t('Sent to {email}. Open the link in that email. Check your spam folder too.', { email: alertTo }) })
+    } catch (err) {
+      setConfirmNote({ ok: false, text: t(err.message) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function confirmLink() {
+    setBusy(true)
+    setError('')
+    try {
+      const { email: address } = await cloud.confirmEmail(confirmToken)
+      setConfirmed((list) => list && [...list, address])
+      setConfirmNote(null)
+      setNotice(t('{email} is confirmed. The daily email can now go there.', { email: address }))
+    } catch (err) {
+      setError(t(err.message))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
@@ -30,6 +100,12 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
     } finally {
       setBusy(false)
     }
+  }
+
+  function closeLink() {
+    onLinkDone()
+    setNotice('')
+    setError('')
   }
 
   function changeMode(next) {
@@ -59,7 +135,7 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
     setError('')
     try {
       setEmail(await cloud.resetPassword(resetToken, password))
-      onResetDone()
+      onLinkDone()
       changeMode('login')
       setNotice(t('Your password is changed. Sign in with the new one.'))
     } catch (err) {
@@ -124,7 +200,7 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
                   className="btn btn-ghost"
                   type="button"
                   onClick={() => {
-                    onResetDone()
+                    onLinkDone()
                     setPassword('')
                     changeMode('forgot')
                   }}
@@ -133,6 +209,20 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
                 </button>
               </div>
             </form>
+          </section>
+        ) : confirmToken ? (
+          <section className="card">
+            <h3>{t('Confirm your email address')}</h3>
+            {/* A button, because mail scanners open links by themselves */}
+            {!notice && <p>{t('Get Tideline’s new jobs by email every morning at this address?')}</p>}
+            {notice && <p className="cv-message small ok" role="status">{notice}</p>}
+            {error && <p className="form-error small" role="alert">{error}</p>}
+            <div className="row">
+              {!notice && !error && (
+                <button className="btn btn-coral" onClick={confirmLink} disabled={busy}>{busy ? t('Please wait…') : t('Yes, confirm')}</button>
+              )}
+              <button className="btn btn-ghost" onClick={closeLink}>{notice || error ? t('Close') : t('Cancel')}</button>
+            </div>
           </section>
         ) : !cloud.session && mode === 'forgot' ? (
           <section className="card">
@@ -202,9 +292,24 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
             {cloud.status === 'error' && <p className="form-error small">{t(cloud.error)}</p>}
             <div className="row account-actions">
               <button className="btn" onClick={cloud.syncNow}>{t('Sync now')}</button>
-              <button className="btn btn-ghost" onClick={cloud.signOut}>{t('Sign out')}</button>
+              {!leaving && <button className="btn btn-ghost" onClick={() => setLeaving(true)}>{t('Sign out')}</button>}
             </div>
-            <p className="muted small">{t('Signing out keeps a copy of your data in this browser.')}</p>
+            {leaving && (
+              <form onSubmit={leave} className="sign-out">
+                <label className="toggle">
+                  <input type="checkbox" checked={clearToo} onChange={(e) => setClearToo(e.target.checked)} />
+                  {t('Also remove my jobs, CV and letters from this browser')}
+                </label>
+                <p className="muted small">
+                  {clearToo ? t('They stay safe in your account. Best choice on a shared computer.') : t('A copy stays here: anyone using this browser can read it.')}
+                </p>
+                {leaveError && <p className="form-error small" role="alert">{leaveError}</p>}
+                <div className="row">
+                  <button className="btn" type="submit" disabled={busy}>{busy ? t('Please wait…') : t('Sign out')}</button>
+                  <button className="btn btn-ghost" type="button" onClick={() => { setLeaving(false); setLeaveError('') }}>{t('Cancel')}</button>
+                </div>
+              </form>
+            )}
             {!deleting ? (
               <button className="link-danger" onClick={() => setDeleting(true)}>{t('Delete my account')}</button>
             ) : (
@@ -245,9 +350,21 @@ export default function AccountView({ data, setData, cloud, resetToken, onResetD
                   type="email"
                   value={alerts.email}
                   placeholder={cloud.session.email}
-                  onChange={(e) => setAlerts({ email: e.target.value.trim() })}
+                  onChange={(e) => {
+                    setAlerts({ email: e.target.value.trim() })
+                    setConfirmNote(null)
+                  }}
                 />
               </label>
+              {mustConfirm && (
+                <div className="confirm-email" role="status">
+                  <p className="small"><b>{t('Not confirmed yet: no daily email is sent to {email}.', { email: alertTo })}</b></p>
+                  {confirmNote && <p className={`cv-message small ${confirmNote.ok ? 'ok' : 'bad'}`}>{confirmNote.text}</p>}
+                  {!confirmNote?.ok && (
+                    <button className="btn btn-small" onClick={askConfirm} disabled={busy}>{busy ? t('Please wait…') : t('Send me the confirmation link')}</button>
+                  )}
+                </div>
+              )}
               <p className="muted small">{t('To change the job type or city, change your live search on Discover.')}</p>
             </>
           ) : (

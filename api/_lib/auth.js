@@ -84,6 +84,13 @@ export function resetTokenHash(token) {
   return createHash('sha256').update(String(token)).digest('hex')
 }
 
+// Addresses whose owner clicked a link we sent there. A new password also needs a link sent to the
+// account's own address, so anyone who has changed theirs that way has already shown it is theirs.
+export function confirmedEmails(account) {
+  const list = account?.confirmedEmails ?? []
+  return account?.passwordChangedAt ? [...new Set([account.email, ...list])] : list
+}
+
 // The "Unsubscribe" link in the daily email works without signing in, so it carries its own
 // signature: nobody can stop someone else's emails by guessing the address.
 export function unsubscribeSignature(uid) {

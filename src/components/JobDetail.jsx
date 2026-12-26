@@ -1,3 +1,4 @@
+import { webLink } from '../lib/links.js'
 import ScoreRing from './ScoreRing.jsx'
 import CompanyContact from './CompanyContact.jsx'
 import { PRIORITY_LABELS } from '../lib/scoring.js'
@@ -88,12 +89,12 @@ export default function JobDetail({ item, hasCv = true, onAddCv, onSave, onApply
         <button className="btn" onClick={onSave}>{t('Save for later')}</button>
         <button className="btn btn-ghost" onClick={onPass}>{t('Pass')}</button>
         <button className="btn btn-ghost" onClick={onLetter}>✎ {t('Cover letter')}</button>
-        {job.url && (
-          <a className="btn btn-ghost" href={job.url} target="_blank" rel="noreferrer">
+        {webLink(job.url) && (
+          <a className="btn btn-ghost" href={webLink(job.url)} target="_blank" rel="noreferrer">
             {t('Open the original ad')} ↗
           </a>
         )}
-        {job.url && (
+        {webLink(job.url) && (
           <button className="btn btn-ghost" onClick={copyLink}>
             {copied ? t('Link copied') : t('Copy link')}
           </button>

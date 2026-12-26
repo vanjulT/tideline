@@ -21,7 +21,7 @@ Live: https://tideline.fr
 - **Progress**: applications per week, response rate, skills to learn next and **salary insights** (Adzuna data).
 - **Accounts and cloud sync** (MongoDB): your jobs, CV and letters follow you between Mac and phone. If both changed, the changes are merged. You can delete your account and its data at any time.
 - **Clean-up**: live jobs you never touched disappear after 3 weeks without showing up in a search, so the saved data never outgrows the browser or the account.
-- **Daily email alert**: every morning, the best new jobs for your search, ranked by your CV and within your filters, with an unsubscribe link.
+- **Daily email alert**: every morning, the best new jobs for your search, ranked by your CV and within your filters, with an unsubscribe link. Only sent to an address its owner has confirmed.
 - **French / English interface**, **light and dark mode**.
 
 ## Tech
@@ -44,7 +44,7 @@ api/
   company.js           GET  a company's website from its name
   companies.js         GET  companies likely to hire near a French city
   share.js             GET/POST short links to one job
-  auth.js              POST sign up / sign in / delete account / forgot password
+  auth.js              POST sign up / sign in / delete account / forgot password / confirm an email
   data.js              GET/PUT your synced data (refuses to overwrite a newer save)
   unsubscribe.js       GET/POST the unsubscribe link of the daily email
   cron/daily-alert.js  morning email (called by Vercel cron)

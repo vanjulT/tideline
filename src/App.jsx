@@ -10,7 +10,9 @@ import AccountView from './components/AccountView.jsx'
 import AddJobModal from './components/AddJobModal.jsx'
 import Toast from './components/Toast.jsx'
 import SharedJob from './components/SharedJob.jsx'
-import { loadData, saveData, newId } from './lib/storage.js'
+import LegalView, { LEGAL_READY } from './components/LegalView.jsx'
+import { TOKEN_KEY } from './lib/api.js'
+import { clearData, loadData, saveData, newId } from './lib/storage.js'
 import { makeSampleData, replaceOldSample } from './data/sampleData.js'
 import { extractSkills } from './lib/skills.js'
 import { addDays, daysUntil } from './lib/dates.js'
@@ -45,21 +47,35 @@ function startData() {
   return prepare(loadData() ?? makeSampleData())
 }
 
-const readResetToken = () => window.location.hash.match(/^#reset=([\w-]+)$/)?.[1] ?? null
+// Links in our emails: tideline.fr/#reset=… (new password) and tideline.fr/#confirm=… (daily email address)
+function readEmailLink() {
+  const [, kind, token] = window.location.hash.match(/^#(reset|confirm)=([\w-]+)$/) ?? []
+  return token ? { kind, token } : null
+}
+const isLegalLink = () => LEGAL_READY && window.location.hash === '#privacy'
 
 export default function App() {
   const [data, setData] = useState(startData)
-  // The link in the "forgot password" email: tideline.fr/#reset=…
-  const [resetToken, setResetToken] = useState(readResetToken)
-  const [view, setView] = useState(resetToken ? 'account' : 'discover')
+  const [emailLink, setEmailLink] = useState(readEmailLink)
+  const [view, showView] = useState(emailLink ? 'account' : isLegalLink() ? 'legal' : 'discover')
+  function setView(next) {
+    // "#privacy" stays in the address only while that page is open
+    if (window.location.hash === '#privacy') window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    showView(next)
+  }
   useEffect(() => {
     // Take the secret out of the address bar, and notice a link opened while Tideline is already open
     const onHash = () => {
-      const token = readResetToken()
-      if (!token) return
+      if (isLegalLink()) {
+        showView('legal')
+        window.scrollTo(0, 0)
+        return
+      }
+      const link = readEmailLink()
+      if (!link) return
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-      setResetToken(token)
-      setView('account')
+      setEmailLink(link)
+      showView('account')
     }
     onHash()
     window.addEventListener('hashchange', onHash)
@@ -99,6 +115,25 @@ export default function App() {
   }, [data])
 
   const cloud = useCloudSync(data, setData, prepare)
+
+  // Signing out on a shared computer: nothing of yours stays here. The language stays.
+  function signOutAndClear() {
+    cloud.signOut()
+    clearTimeout(toastTimer.current)
+    setToast(null) // its "Undo" could bring a job back
+    setLetterJobId(null)
+    const fresh = prepare({ ...makeSampleData(), lang })
+    lastSaved.current = fresh // examples: no need to save them
+    clearData()
+    setData(fresh)
+  }
+
+  // Signed out in another tab: this one still shows your data, so start it again
+  useEffect(() => {
+    const onStorage = (e) => e.key === TOKEN_KEY && e.oldValue && !e.newValue && window.location.reload()
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   // Get new jobs from every country that is on, and add the ones we have not seen yet.
   async function refreshLive(silent, searchOverride) {
@@ -278,8 +313,14 @@ export default function App() {
             resetSample={() => setData((d) => prepare({ ...makeSampleData(), search: d.search, lang: d.lang, alerts: d.alerts }))}
           />
         )}
-        {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} resetToken={resetToken} onResetDone={() => setResetToken(null)} />}
+        {view === 'account' && <AccountView data={data} setData={setData} cloud={cloud} signOutAndClear={signOutAndClear} emailLink={emailLink} onLinkDone={() => setEmailLink(null)} />}
+        {view === 'legal' && <LegalView />}
       </main>
+      {LEGAL_READY && (
+        <footer className="site-footer small">
+          <a href="#privacy">{t('Privacy and legal notice')}</a>
+        </footer>
+      )}
       {showAdd && <AddJobModal onClose={() => setShowAdd(false)} onSave={addJob} />}
       <SharedJob jobs={data.jobs} onAdd={(job) => addJob(job, 'saved')} />
       {toast && <Toast message={toast.message} canUndo={!!toast.undoChange} onUndo={undo} />}

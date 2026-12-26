@@ -4,6 +4,7 @@ import { daysUntil, formatDate } from '../lib/dates.js'
 import { tideScore } from '../lib/scoring.js'
 import { useT, useLang } from '../lib/i18n.js'
 import { isExampleJob } from '../data/sampleData.js'
+import { webLink } from '../lib/links.js'
 
 export default function BoardView({ data, cvSkills, moveJob, updateJob, deleteJob, openLetter }) {
   const t = useT()
@@ -88,8 +89,8 @@ export default function BoardView({ data, cvSkills, moveJob, updateJob, deleteJo
                         {isOpen ? t('Close') : t('Notes')}
                       </button>
                       <button className="mini-btn" onClick={() => openLetter(job.id)} title={t('Cover letter')} aria-label={t('Cover letter')}>✎</button>
-                      {job.url && (
-                        <a className="mini-btn" href={job.url} target="_blank" rel="noreferrer" title={t('Open the original ad')} aria-label={t('Open the original ad')}>↗</a>
+                      {webLink(job.url) && (
+                        <a className="mini-btn" href={webLink(job.url)} target="_blank" rel="noreferrer" title={t('Open the original ad')} aria-label={t('Open the original ad')}>↗</a>
                       )}
                     </div>
 

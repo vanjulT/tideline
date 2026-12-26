@@ -508,6 +508,18 @@ svg.week-chart { height: auto; }
 .alert-card.locked { opacity: 0.75; }
 .alert-toggle { margin-bottom: 14px; color: var(--ink); font-weight: 700; }
 
+.sign-out, .confirm-email { margin: 4px 0 14px; padding: 14px; border: 1px solid var(--hairline); border-radius: 4px; background: var(--inset); }
+.sign-out .toggle { margin-bottom: 8px; color: var(--ink); font-weight: 650; }
+.sign-out p, .confirm-email p { margin-bottom: 10px; }
+
+/* Privacy and legal notice */
+.site-footer { padding: 20px var(--pad) 28px; border-top: 1px solid var(--hairline); text-align: center; }
+.site-footer a { color: var(--muted); }
+.legal { max-width: 760px; }
+.legal h2 { margin: 28px 0 8px; font-size: 1.25rem; }
+.legal p, .legal li { line-height: 1.6; }
+.legal ul { margin: 8px 0; padding-left: 20px; }
+
 /* Add a job */
 .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: var(--overlay); }
 .modal { width: min(700px, 100%); max-height: 90vh; overflow-y: auto; border-top: 4px solid var(--signal); }
@@ -515,6 +527,7 @@ svg.week-chart { height: auto; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 18px; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .shared-job .description { max-height: 40vh; overflow-y: auto; white-space: pre-line; }
+.shared-warning { margin: 12px 0 16px; padding: 10px 12px; border-left: 3px solid var(--signal); background: var(--inset); }
 
 /* Toast */
 .toast {

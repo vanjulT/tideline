@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../lib/i18n.js'
+import { webLink } from '../lib/links.js'
 
 // Websites already looked up during this visit (company name -> domain or null)
 const domainCache = new Map()
@@ -37,14 +38,17 @@ export default function CompanyContact({ job }) {
   const t = useT()
   const company = (job.company ?? '').trim()
   const contact = job.contact ?? {}
-  const hasContact = contact.name || contact.email || contact.phone || contact.applyUrl
+  const applyUrl = webLink(contact.applyUrl)
+  // Ads often write "www.company.fr" without https://
+  const companyUrl = webLink(job.companyUrl) || (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(job.companyUrl ?? '') ? webLink(`https://${job.companyUrl}`) : '')
+  const hasContact = contact.name || contact.email || contact.phone || applyUrl
   const knownCompany = !NO_COMPANY.includes(company.toLowerCase())
   const city = (job.location ?? '').replace(/^remote\s*/i, '').replace(/[()]/g, '')
   const careersWord = job.country === 'fr' || !job.country ? 'recrutement' : 'careers'
   const encode = encodeURIComponent
 
   // The ad's own website (France Travail), or the one we found from the company name
-  const adDomain = job.companyUrl ? job.companyUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : null
+  const adDomain = companyUrl ? new URL(companyUrl).host : null
   const foundDomain = useCompanyDomain(company, !knownCompany || Boolean(adDomain))
   const domain = adDomain ?? foundDomain
   const google = (q) => `https://www.google.com/search?q=${encode(q)}`
@@ -53,7 +57,7 @@ export default function CompanyContact({ job }) {
     ? [
         ...(domain
           ? [
-              { label: t('Company website'), url: job.companyUrl || `https://${domain}` },
+              { label: t('Company website'), url: companyUrl || `https://${domain}` },
               { label: t('Careers page'), url: google(`site:${domain} careers OR jobs OR recrutement OR emploi`) },
               { label: t('Contact page'), url: google(`site:${domain} contact`) },
             ]
@@ -87,9 +91,9 @@ export default function CompanyContact({ job }) {
               ☎ <a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a>
             </p>
           )}
-          {contact.applyUrl && (
+          {applyUrl && (
             <p>
-              <a href={contact.applyUrl} target="_blank" rel="noreferrer">{t('Apply on the company’s page')} ↗</a>
+              <a href={applyUrl} target="_blank" rel="noreferrer">{t('Apply on the company’s page')} ↗</a>
             </p>
           )}
         </div>

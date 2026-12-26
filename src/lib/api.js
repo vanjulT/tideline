@@ -1,5 +1,5 @@
 // Talks to Tideline's own server functions (/api/...). Keeps your login token in this browser.
-const TOKEN_KEY = 'tideline-session'
+export const TOKEN_KEY = 'tideline-session'
 
 export function getSession() {
   try {

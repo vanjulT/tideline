@@ -1,6 +1,6 @@
 // Runs every morning (see vercel.json). For each user with the alert turned on:
 // searches their saved live search, keeps jobs they have never seen, ranks them by their CV,
-// and emails the best ones. Vercel calls it with "Authorization: Bearer <CRON_SECRET>".
+// and emails the best ones, only to an address its owner has confirmed. Vercel calls it with "Authorization: Bearer <CRON_SECRET>".
 import { getDb, handle, HttpError } from '../_lib/db.js'
 import { searchAll } from '../_lib/sources.js'
 import { sendEmail, alertEmailHtml } from '../_lib/email.js'
@@ -9,7 +9,7 @@ import { tideScore, DEFAULT_PRIORITIES } from '../../src/lib/scoring.js'
 import { cityOf, nameKey, normalizeSearch, placesLabel } from '../../src/lib/liveJobs.js'
 import { passesFilters } from '../../src/lib/filters.js'
 import { titleMatches } from '../../src/lib/relevance.js'
-import { unsubscribeSignature } from '../_lib/auth.js'
+import { confirmedEmails, unsubscribeSignature } from '../_lib/auth.js'
 
 // Country names in French, for "près de Nice et Allemagne (tout le pays)" in French emails
 const FR_WORDS = {
@@ -42,9 +42,11 @@ export function pickJobs(jobs, data, alertSeen = []) {
     .slice(0, MAX_JOBS)
 }
 
-async function alertUser(doc, store) {
+async function alertUser(doc, store, users) {
   const data = doc.data
-  const to = isEmail(data.alerts?.email) ? data.alerts.email : doc.email
+  const account = await users.findOne({ _id: doc._id })
+  const to = (isEmail(data.alerts?.email) ? data.alerts.email : (account?.email ?? '')).toLowerCase()
+  if (!confirmedEmails(account).includes(to)) return 'notConfirmed' // see askConfirm in api/auth.js
 
   // Same countries, cities and feeds as the user's live search in the app
   const search = normalizeSearch(data.search)
@@ -55,7 +57,7 @@ async function alertUser(doc, store) {
   )
   const jobs = lists.filter((l) => l.status === 'fulfilled').flatMap((l) => l.value.jobs)
   const best = pickJobs(jobs, data, doc.alertSeen)
-  if (!best.length) return 0
+  if (!best.length) return 'nothingNew'
 
   const siteUrl = process.env.SITE_URL
   const stopUrl = siteUrl ? `${siteUrl.replace(/\/$/, '')}/api/unsubscribe?u=${encodeURIComponent(doc._id)}&s=${unsubscribeSignature(doc._id)}` : ''
@@ -71,7 +73,7 @@ async function alertUser(doc, store) {
   })
   const newSeen = [...(doc.alertSeen ?? []), ...best.map((b) => b.job.externalId)].slice(-MAX_SEEN)
   await store.updateOne({ _id: doc._id }, { $set: { alertSeen: newSeen, lastAlertAt: new Date() } })
-  return n
+  return 'sent'
 }
 
 export default handle(async (req, res) => {
@@ -80,19 +82,20 @@ export default handle(async (req, res) => {
   }
 
   const started = Date.now()
-  const store = (await getDb()).collection('userData')
+  const db = await getDb()
+  const store = db.collection('userData')
+  const accounts = db.collection('users')
   // Whoever has waited longest goes first, so nobody is left out when there are many users
   const users = await store.find({ 'data.alerts.enabled': true }).sort({ lastCheckedAt: 1 }).limit(MAX_USERS).toArray()
   const waiting = [...users]
-  const report = { users: users.length, sent: 0, nothingNew: 0, failed: 0, skipped: 0 }
+  const report = { users: users.length, sent: 0, nothingNew: 0, notConfirmed: 0, failed: 0, skipped: 0 }
 
   async function worker() {
     while (waiting.length && Date.now() - started < TIME_LIMIT) {
       const doc = waiting.shift()
       try {
         await store.updateOne({ _id: doc._id }, { $set: { lastCheckedAt: new Date() } })
-        if (await alertUser(doc, store)) report.sent += 1
-        else report.nothingNew += 1
+        report[await alertUser(doc, store, accounts)] += 1
       } catch (err) {
         report.failed += 1
         console.error(`daily alert failed for user ${doc._id}:`, err.message)

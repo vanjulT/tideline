@@ -2,7 +2,7 @@
 // Companies near a French city that are likely to hire in the next 6 months, from
 // France Travail's free "La Bonne Boîte" API. Good for spontaneous applications.
 // Uses the same France Travail keys as the job offers (FT_CLIENT_ID + FT_CLIENT_SECRET).
-import { handle } from './_lib/db.js'
+import { callerIp, handle, rateLimit } from './_lib/db.js'
 import { getFranceTravailToken } from './_lib/sources.js'
 import { toFrench } from '../src/lib/translate.js'
 
@@ -57,6 +57,7 @@ export default handle(async (req, res) => {
   const key = `${job}|${citycode}|${distance}|${page}`
   const saved = cache.get(key)
   if (saved && Date.now() - saved.at < HOUR) return res.status(200).json(saved.body)
+  await rateLimit(`companies-ip:${callerIp(req)}`, 100, 3600) // the free key has a small limit
 
   let token
   try {
